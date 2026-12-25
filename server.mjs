@@ -115,13 +115,16 @@ async function apiFetch(pathname, token, options = {}) {
   throw lastErr;
 }
 
-async function askGigaChat({ authKey, model, profile, envelopes, monthly, query, knownPrices, mode }) {
+async function askGigaChat({ authKey, model, profile, accounts, monthly, query, knownPrices, mode }) {
   const token = await getToken(authKey);
-  const envList = (envelopes || []);
-  const totalSaved = envList.reduce((s, e) => s + (Number(e.amount) || 0), 0);
-  const envText = envList.map(e =>
-    `- ${e.name}: ${e.amount} ₽${e.goal ? ` (цель: ${e.goal} ₽)` : ''}${e.note ? ` — ${e.note}` : ''}`
-  ).join('\n') || '- пока пусто';
+  const accList = (accounts || []);
+  const totalSaved = accList.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+  const accText = accList.map(e => {
+    const rateStr = e.rate ? `, ставка ${e.rate}% годовых` : '';
+    const termStr = e.termMonths ? `, срок ${e.termMonths} мес.` : '';
+    const endStr = e.endDate ? `, до ${e.endDate}` : '';
+    return `- ${e.name}: ${e.amount} ₽${rateStr}${termStr}${endStr}${e.note ? ` (${e.note})` : ''}`;
+  }).join('\n') || '- пока пусто';
 
   const income = Number(monthly?.income) || 0;
   const living = Number(monthly?.livingBudget) || Number(profile?.livingBudget) || 0;
@@ -144,13 +147,13 @@ async function askGigaChat({ authKey, model, profile, envelopes, monthly, query,
 - Месяц: ${monthly?.month || ''}
 - Пришло (доход): ${income} ₽
 - На жизнь (базовые расходы): ${living} ₽
-- Расчётный остаток (пришло − на жизнь): ${surplusCalc} ₽
+- Расчётный остаток: ${surplusCalc} ₽
 - Уже отложено из остатка: ${allocated} ₽
-- Свободный остаток к распределению: ${remainingSurplus} ₽
+- Свободный остаток: ${remainingSurplus} ₽
 
-Всего отложено в копилках: ${totalSaved} ₽
-Копилки:
-${envText}
+Всего отложено: ${totalSaved} ₽
+Счета и копилки:
+${accText}
 
 Сохранённые ориентиры по ценам:
 ${pricesText}
@@ -160,38 +163,40 @@ ${pricesText}
 «${query}»
 
 Задачи:
-1. Если вопрос про распределение денег/месяца (например: «пришло 48к, на жизнь 40к, сколько отложить» или mode="allocate"):
-   - посчитай income, livingBudget, surplus (income - livingBudget).
-   - если в самом запросе указаны новые суммы «пришло/на жизнь» — используй их в расчёте и укажи в allocation.
-   - предложи разумное распределение остатка (для новичка в инвестициях: приоритет подушке безопасности, целям, только потом простые инструменты вроде накопительного счёта/вклада/ОФЗ/фонда денежного рынка; без гарантий доходности).
-   - сумма recommended должна примерно равняться surplus (если surplus <= 0 — объясни, что откладывать нечего, и дай рекомендации по сокращению расходов).
-2. Если вопрос про покупку (например, оперативка, SSD, техника):
-   - дай buyNow с разбором Авито (в городе пользователя) vs новое, что проверить б/у.
-   - дай saveUp (сколько копить при текущих накоплениях).
-   - дай invest с безопасными вариантами для новичка.
-3. Если данных мало — задай 1–2 коротких вопроса в followUp.
-4. Никаких персональных инвестиционных рекомендаций как факта и обещаний доходности.
+1. Если пользователь сообщает, что вложил/положил/открыл счёт/вклад (например «вложил 8к на счет ВТБ под 16% на 3 месяца»):
+   - верни объект accountAction с полями: name (например "Счёт ВТБ"), amount (число), rate (число, годовых %), termMonths (число или null), note.
+   - если это просто отложил на цель без процентов — rate: 0, termMonths: null.
+2. Если вопрос про распределение дохода/месяца (mode="allocate" или «пришло 48к, на жизнь 40к»):
+   - посчитай surplus = income - livingBudget, предложи allocation.recommended (список копилок/счетов с суммами).
+3. Если вопрос про покупку (оперативка, SSD и т.п.) — дай buyNow, saveUp, invest.
+4. Если данных мало — followUp.
+5. Никаких персональных инвестиционных рекомендаций как факта и обещаний доходности.
 
 Верни СТРОГО JSON без markdown:
 {
-  "summary": "краткий вывод 1-2 предложения",
+  "summary": "краткий вывод",
+  "accountAction": {
+    "name": "Счёт ВТБ",
+    "amount": 8000,
+    "rate": 16,
+    "termMonths": 3,
+    "note": "вклад под 16% на 3 мес."
+  } | null,
   "allocation": {
     "title": "Распределение дохода",
     "income": number,
     "livingBudget": number,
     "surplus": number,
-    "text": "краткое объяснение",
-    "recommended": [
-      {"name": "Подушка безопасности", "amount": number, "percent": number, "reason": "почему"}
-    ],
-    "tips": ["совет 1", "совет 2"]
+    "text": "объяснение",
+    "recommended": [{"name": "Подушка", "amount": number, "percent": number, "reason": "почему"}],
+    "tips": ["совет"]
   } | null,
   "buyNow": {
     "title": "Купить сейчас",
     "text": "разбор",
-    "avito": "что смотреть на Авито в Кургане",
+    "avito": "что смотреть на Авито",
     "new": "что смотреть из нового",
-    "checklist": ["пункт 1"]
+    "checklist": ["пункт"]
   } | null,
   "saveUp": {
     "title": "Отложить / накопить",
@@ -199,11 +204,11 @@ ${pricesText}
     "months": "примерно N месяцев"
   } | null,
   "invest": {
-    "title": "Куда безопасно разместить (новичку)",
+    "title": "Куда безопасно разместить",
     "options": [{"name": "Накопительный счёт", "pros": "...", "cons": "..."}],
-    "warning": "риски и ликвидность"
+    "warning": "риски"
   } | null,
-  "followUp": "уточняющий вопрос или пустая строка",
+  "followUp": "уточнение или пустая строка",
   "disclaimer": "Это информационная помощь, не индивидуальная инвестиционная рекомендация."
 }`;
 
@@ -216,7 +221,7 @@ ${pricesText}
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model: m,
-        temperature: 0.25,
+        temperature: 0.2,
         messages: [{ role: 'user', content: prompt }]
       })
     });
@@ -264,7 +269,6 @@ const server = http.createServer(async (req, res) => {
 
   const urlPath = req.url.split('?')[0];
 
-  /* CONFIG */
   if (req.method === 'GET' && urlPath === '/api/config') {
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify({
@@ -274,7 +278,6 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  /* AUTH PIN */
   if (req.method === 'POST' && urlPath === '/api/auth/login') {
     try {
       const { pin } = await readJson(req);
@@ -301,9 +304,13 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  /* STATE */
   if (req.method === 'GET' && urlPath === '/api/state') {
     try {
+      if (!parseCookies(req).fin_sid) {
+        res.writeHead(401, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ error: 'Не авторизован' }));
+        return;
+      }
       const pool = await dbReady;
       if (!pool) throw new Error('БД недоступна');
       const { rows } = await pool.query('SELECT state FROM fin_state WHERE user_id=$1', ['owner']);
@@ -318,6 +325,11 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === 'PUT' && urlPath === '/api/state') {
     try {
+      if (!parseCookies(req).fin_sid) {
+        res.writeHead(401, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ error: 'Не авторизован' }));
+        return;
+      }
       const pool = await dbReady;
       if (!pool) throw new Error('БД недоступна');
       const { state } = await readJson(req);
@@ -335,9 +347,13 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  /* ADVICE */
   if (req.method === 'POST' && urlPath === '/api/advice') {
     try {
+      if (!parseCookies(req).fin_sid) {
+        res.writeHead(401, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ error: 'Не авторизован' }));
+        return;
+      }
       const data = await readJson(req);
       const authKey = process.env.GIGACHAT_AUTH_KEY || data.authKey;
       if (!authKey) throw new Error('Не задан GIGACHAT_AUTH_KEY в Layero');
@@ -346,7 +362,7 @@ const server = http.createServer(async (req, res) => {
         authKey,
         model,
         profile: data.profile || {},
-        envelopes: data.envelopes || [],
+        accounts: data.accounts || data.envelopes || [],
         monthly: data.monthly || {},
         query: data.query || '',
         knownPrices: data.knownPrices || [],
@@ -361,7 +377,6 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  /* STATIC */
   let filePath = path.join(ROOT, decodeURIComponent(urlPath));
   if (filePath.endsWith(path.sep) || urlPath === '/') filePath = path.join(ROOT, 'index.html');
   fs.readFile(filePath, (err, data) => {
