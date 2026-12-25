@@ -156,16 +156,20 @@ header{display:flex;justify-content:space-between;align-items:center;gap:10px;ma
     </section>
 
     <section class="card">
-      <h3>Месяц: на жизнь и излишек</h3>
+      <h3>Месяц: пришло и на жизнь</h3>
+
+      <div class="grid-2" style="margin-bottom:10px">
+        <div class="field" style="margin:0">
+          <label class="lbl" for="mIncomeInput">Пришло за месяц, ₽</label>
+          <input id="mIncomeInput" type="text" inputmode="decimal" placeholder="48000">
+        </div>
+        <div class="field" style="margin:0">
+          <label class="lbl" for="mLivingInput">Нужно на жизнь, ₽</label>
+          <input id="mLivingInput" type="text" inputmode="decimal" placeholder="40000">
+        </div>
+      </div>
+
       <div class="grid-2">
-        <div class="mini">
-          <div class="muted small">Пришло в этом месяце</div>
-          <div class="v" id="mIncomeView">0 ₽</div>
-        </div>
-        <div class="mini">
-          <div class="muted small">Нужно на жизнь</div>
-          <div class="v" id="mLivingView">0 ₽</div>
-        </div>
         <div class="mini">
           <div class="muted small">Осталось на жизнь</div>
           <div class="v" id="mAvailableView">0 ₽</div>
@@ -175,21 +179,15 @@ header{display:flex;justify-content:space-between;align-items:center;gap:10px;ma
           <div class="v green" id="mAutoSavedView">0 ₽</div>
         </div>
       </div>
-      <div id="mStatusNote" class="muted small" style="margin-top:10px"></div>
 
-      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
-        <div class="field" style="flex:1;margin:0;min-width:140px">
-          <label class="lbl" for="mLivingInput">Нужно на жизнь, ₽</label>
-          <input id="mLivingInput" type="text" inputmode="decimal" placeholder="40000">
-        </div>
-      </div>
+      <div id="mStatusNote" class="muted small" style="margin-top:10px"></div>
     </section>
 
     <section class="card">
       <h3>Быстрый ввод (текст / голос / ИИ)</h3>
       <div class="quick-ai">
         <div class="field">
-          <label class="lbl" for="quickAiInput">Например: «сегодня получил 200 рублей с ремонта» или «купил энергетик»</label>
+          <label class="lbl" for="quickAiInput">Например: «сегодня получил 200 рублей с ремонта», «купил энергетик», «поставь на жизнь 40000», «измени пришло на 48000»</label>
           <textarea id="quickAiInput" rows="2" placeholder="сегодня получил 200 рублей с ремонта"></textarea>
         </div>
         <button class="btn primary" id="quickVoiceBtn" type="button" title="Сказать голосом">🎤</button>
@@ -199,8 +197,8 @@ header{display:flex;justify-content:space-between;align-items:center;gap:10px;ma
       <div class="pill-list">
         <span class="pill" data-q="сегодня получил 200 рублей с ремонта">Получил 200 с ремонта</span>
         <span class="pill" data-q="купил энергетик">Купил энергетик</span>
-        <span class="pill" data-q="потратил 150 на кофе">Кофе 150</span>
-        <span class="pill" data-q="вложил 5000 на счет ВТБ под 16% на 3 месяца">Вклад ВТБ 5к 16% 3 мес</span>
+        <span class="pill" data-q="живу на 40000">Живу на 40к</span>
+        <span class="pill" data-q="измени пришло на 48000">Пришло 48к</span>
       </div>
     </section>
 
@@ -223,16 +221,17 @@ header{display:flex;justify-content:space-between;align-items:center;gap:10px;ma
       <h3>Спроси ИИ</h3>
       <div class="field">
         <label class="lbl" for="queryInput">Вопрос или команда</label>
-        <textarea id="queryInput" rows="3" placeholder="Например: сегодня получил 200 рублей с ремонта · купил энергетик"></textarea>
+        <textarea id="queryInput" rows="3" placeholder="Например: поставь на жизнь 40000 · измени пришло на 48000 · получил 200 с ремонта"></textarea>
       </div>
       <div style="display:flex;gap:8px">
         <button class="btn primary" id="askBtn" type="button" style="flex:1">Выполнить / Совет</button>
         <button class="btn" id="voiceBtn" type="button" style="flex:0 0 56px;margin-top:10px">🎤</button>
       </div>
       <div class="pill-list" id="quickPrompts">
+        <span class="pill" data-q="живу на 40000">Живу на 40к</span>
+        <span class="pill" data-q="измени пришло на 48000">Пришло 48к</span>
         <span class="pill" data-q="сегодня получил 200 рублей с ремонта">Получил 200 с ремонта</span>
         <span class="pill" data-q="купил энергетик">Купил энергетик</span>
-        <span class="pill" data-q="куда безопасно вложить 10000 ₽ новичку на полгода">Куда вложить 10к</span>
       </div>
       <p class="muted small" id="voiceOut" style="margin-top:10px"></p>
     </section>
@@ -378,7 +377,7 @@ function ensureAutoSaveAccount(){
   return acc;
 }
 
-/* Синхронизирует autoSaved с (income - livingBudget). Возвращает изменение */
+/* Пересчитывает авто-отложенное из (income - livingBudget) */
 function recalcAutoSave(){
   const m = getMonthData();
   const income = Number(m.income) || 0;
@@ -402,6 +401,32 @@ function recalcAutoSave(){
   }
 }
 
+function setMonthIncome(val, noteText){
+  const m = getMonthData();
+  m.income = Math.max(0, Number(val) || 0);
+  const rec = recalcAutoSave();
+  save();
+  renderAll();
+  let msg = `✓ Пришло за месяц установлено: ${fmt(m.income)}`;
+  if(noteText) msg += ` (${noteText})`;
+  if(rec.diff > 0) msg += `. Излишек ${fmt(rec.diff)} добавлен в «Отложено»`;
+  else if(rec.diff < 0) msg += `. Из «Отложено» снято ${fmt(-rec.diff)}`;
+  return msg;
+}
+
+function setMonthLiving(val){
+  const m = getMonthData();
+  m.livingBudget = Math.max(0, Number(val) || 0);
+  state.profile.livingBudget = m.livingBudget;
+  const rec = recalcAutoSave();
+  save();
+  renderAll();
+  let msg = `✓ Бюджет на жизнь установлен: ${fmt(m.livingBudget)}`;
+  if(rec.diff > 0) msg += `. Излишек ${fmt(rec.diff)} добавлен в «Отложено»`;
+  else if(rec.diff < 0) msg += `. Из «Отложено» снято ${fmt(-rec.diff)}`;
+  return msg;
+}
+
 function addMonthIncome(amount, source){
   const m = getMonthData();
   const val = Number(amount) || 0;
@@ -411,13 +436,9 @@ function addMonthIncome(amount, source){
   save();
   renderAll();
   let msg = `✓ Приход +${fmt(val)}${source ? ` (${source})` : ''}. Пришло за месяц: ${fmt(m.income)}`;
-  if(rec.diff > 0){
-    msg += `. Излишек сверх бюджета на жизнь ${fmt(rec.diff)} автоматически добавлен в «Отложено»`;
-  } else if(m.income > m.livingBudget){
-    msg += `. Излишек уже в «Отложено»: ${fmt(m.autoSaved)}`;
-  } else {
-    msg += `. До излишка сверх жизни осталось ${fmt(Math.max(0, m.livingBudget - m.income))}`;
-  }
+  if(rec.diff > 0) msg += `. Излишек ${fmt(rec.diff)} автоматически добавлен в «Отложено»`;
+  else if(m.income > m.livingBudget) msg += `. Излишек уже в «Отложено»: ${fmt(m.autoSaved)}`;
+  else msg += `. До излишка сверх жизни осталось ${fmt(Math.max(0, m.livingBudget - m.income))}`;
   return msg;
 }
 
@@ -626,7 +647,30 @@ function parseNaturalCommand(text){
   const low = raw.toLowerCase();
   if(!raw) return { handled: false };
 
-  // 1. Удаление/изменение/снятие со счёта (имеют приоритет)
+  // 0. Установка/изменение дохода или бюджета на жизнь
+  if(/(живу\s+на|на\s+жизнь|бюджет\s+на\s+жизнь|расходы\s+на\s+жизнь|нужно\s+на\s+жизнь)/i.test(low)){
+    // "пришло на жизнь 40000" / "живу на 40000" / "поставь на жизнь 40к"
+    const mVal = low.match(/(?:живу\s+на|на\s+жизнь|бюджет\s+на\s+жизнь|расходы\s+на\s+жизнь|нужно\s+на\s+жизнь)[^\dа-я]{0,15}(.{1,25})/i);
+    let val = mVal ? extractNumber(mVal[1]) : 0;
+    if(!val) val = extractNumber(low);
+    if(val > 0){
+      const msg = setMonthLiving(val);
+      return { handled: true, res: { ok: true, message: msg } };
+    }
+  }
+
+  if(/(?:измени|поменяй|поставь|установи|сделай|мой)\s+(?:пришло|приход|доход)|(?:пришло|доход|приход)\s+за\s+месяц/i.test(low)){
+    let val = 0;
+    const mVal = low.match(/(?:измени|поменяй|поставь|установи|сделай)?\s*(?:пришло|приход|доход)(?:\s+за\s+месяц)?\s*(?:на|=|:)?\s*(.{1,25})/i);
+    if(mVal) val = extractNumber(mVal[1]);
+    if(!val) val = extractNumber(low);
+    if(val > 0){
+      const msg = setMonthIncome(val, 'задан вручную/голосом');
+      return { handled: true, res: { ok: true, message: msg } };
+    }
+  }
+
+  // 1. Удаление/изменение/снятие со счёта
   const isDelete = /(удал[ия]|убери|убрать|сотри|стереть|снеси|удалить)/i.test(low);
   const isWithdraw = /(снял|снять|вывел|вывести|забрал|забрать|списал|списать|сними)/i.test(low);
   const isEdit = /(измен|поменя|смени|поправ|исправ|переимену|отредактир|редактир|поставь сумму|сделай ставку)/i.test(low);
@@ -650,7 +694,7 @@ function parseNaturalCommand(text){
     if(target && amt) return { handled: true, res: applyAccountAction({ isCommand:true, action:'withdraw', target, amount: amt }) };
     return { handled: false };
   }
-  if(isEdit){
+  if(isEdit && !/жизн|пришло|доход/i.test(low)){
     let target = findAccountByQuery(raw.replace(/(измен[иь]|поменяй|поменять|смени|сменить|поправь|исправь|переименуй|отредактир|редактир)/gi, ' ').trim());
     if(!target){
       const bank = detectBankName(raw);
@@ -667,7 +711,7 @@ function parseNaturalCommand(text){
     return { handled: true, res: applyAccountAction({ isCommand:true, action:'update', target, rate, termMonths, note: raw.slice(0,90) }) };
   }
 
-  // 2. Вклад / счёт (вложил, положил, открыл...)
+  // 2. Вклад / счёт
   const isAccountCreate = /(вложил|вложила|положил|положила|открыл|открыла|закинул|на счет|на счёт|на вклад)/i.test(low) && !/(купил|потратил)/i.test(low);
   if(isAccountCreate){
     const amountMatch = low.match(/(?:вложил[а]?|положил[а]?|открыл[а]?|закинул[а]?)\s+(.{1,25})/i) || low.match(/(\d+(?:[.,]\d+)?\s*(?:к|тыс[а-я]*)?)/i);
@@ -701,8 +745,8 @@ function parseNaturalCommand(text){
     }
   }
 
-  // 3. Приход (получил, заработал, пришло...)
-  const isIncome = /(получил|получила|заработал|заработала|пришло|пришёл|пришел|пришла|зашло|начислили|выплатили|дал[иа]?\s+денег)/i.test(low);
+  // 3. Приход (получил, заработал...)
+  const isIncome = /(получил|получила|заработал|заработала|пришло|пришёл|пришел|пришла|зашло|начислили|выплатили)/i.test(low);
   if(isIncome && !/(купил|потратил)/i.test(low)){
     let amount = 0;
     const mAfter = low.match(/(?:получил[а]?|заработал[а]?|пришло|пришёл|пришел|пришла|зашло|начислили|выплатили)\s+(.{1,30})/i);
@@ -715,11 +759,11 @@ function parseNaturalCommand(text){
       const msg = addMonthIncome(amount, source || raw.slice(0,50));
       return { handled: true, res: { ok: true, message: msg } };
     }
-    return { handled: false, needAi: true }; // без суммы — пусть ИИ/уточнит
+    return { handled: false, needAi: true };
   }
 
-  // 4. Траты (купил, потратил, заплатил...)
-  const isExpense = /(купил|купила|потратил|потратила|заплатил|заплатила|оплатил|оплатила|покупка|взял[аи]?\s+(?:в\s+магазине|продукты)|сходил[аи]?\s+в\s+магазин)/i.test(low);
+  // 4. Траты
+  const isExpense = /(купил|купила|потратил|потратила|заплатил|заплатила|оплатил|оплатила|покупка|сходил[аи]?\s+в\s+магазин)/i.test(low);
   if(isExpense){
     let amount = 0;
     const mAfter = low.match(/(?:купил[а]?|потратил[а]?|заплатил[а]?|оплатил[а]?)\s+(.{1,30})/i);
@@ -733,7 +777,6 @@ function parseNaturalCommand(text){
       const msg = addMonthExpense(name, amount, false);
       return { handled: true, res: { ok: true, message: msg } };
     }
-    // Если суммы нет — отдаём ИИ, чтобы оценил примерную цену
     return { handled: false, needAi: true, aiHint: { type: 'expense', name } };
   }
 
@@ -796,29 +839,28 @@ function renderHome(){
     ? `С учётом процентов к сроку: ${fmt(totalProjected)} (+${fmt(totalProjected - totalCurrent)})`
     : 'Проценты по вкладам появятся здесь';
 
-  // Месяц показатели
-  $('#mIncomeView').textContent = fmt(income);
-  $('#mLivingView').textContent = fmt(living);
+  // Поля месяца
+  const incInput = $('#mIncomeInput');
+  if(incInput && document.activeElement !== incInput) incInput.value = income || '';
+  const livInput = $('#mLivingInput');
+  if(livInput && document.activeElement !== livInput) livInput.value = living || '';
+
+  // Показатели
   const availEl = $('#mAvailableView');
   availEl.textContent = fmt(available);
   availEl.className = 'v ' + (available < 0 ? 'red' : 'green');
   $('#mAutoSavedView').textContent = '+' + fmt(autoSaved);
 
-  const livingInput = $('#mLivingInput');
-  if(document.activeElement !== livingInput){
-    livingInput.value = living || '';
-  }
-
   const note = $('#mStatusNote');
   if(income > 0 && income > living){
-    note.innerHTML = `Приход превышает бюджет на жизнь на <b>${fmt(surplus)}</b> — эта сумма автоматически лежит в «Отложено». Если покупаешь что-то на жизнь — остаток на жизнь уменьшится.`;
+    note.innerHTML = `Излишек сверх жизни: <b>${fmt(surplus)}</b> (лежит в «Отложено»). Траты уменьшают «Осталось на жизнь».`;
   } else if(income > 0){
-    note.innerHTML = `До превышения бюджета на жизнь (${fmt(living)}) осталось <b>${fmt(Math.max(0, living - income))}</b>. Траты уменьшают остаток на жизнь.`;
+    note.innerHTML = `До превышения бюджета на жизнь (${fmt(living)}) осталось <b>${fmt(Math.max(0, living - income))}</b>.`;
   } else {
-    note.textContent = 'Напиши/скажи «получил 200 с ремонта» или «купил энергетик» — я сам разнесу по приходу, тратам и отложенному.';
+    note.textContent = 'Укажи «Пришло» и «Нужно на жизнь» вручную или скажи: «получил 200 с ремонта», «купил энергетик», «живу на 40000».';
   }
 
-  // Список трат
+  // Траты
   $('#expensesList').innerHTML = m.expenses.length
     ? m.expenses.slice().reverse().map(e => `
         <div class="exp-row">
@@ -952,6 +994,30 @@ function applyAiResult(advice){
   if(!advice) return null;
   const msgs = [];
 
+  if(advice.monthlyAction){
+    const ma = advice.monthlyAction;
+    const m = getMonthData();
+    let changed = false;
+    if(ma.income !== undefined && ma.income !== null && Number.isFinite(Number(ma.income))){
+      m.income = Math.max(0, Number(ma.income));
+      msgs.push(`✓ Пришло за месяц установлено: ${fmt(m.income)}`);
+      changed = true;
+    }
+    if(ma.livingBudget !== undefined && ma.livingBudget !== null && Number.isFinite(Number(ma.livingBudget))){
+      m.livingBudget = Math.max(0, Number(ma.livingBudget));
+      state.profile.livingBudget = m.livingBudget;
+      msgs.push(`✓ Бюджет на жизнь установлен: ${fmt(m.livingBudget)}`);
+      changed = true;
+    }
+    if(changed){
+      const rec = recalcAutoSave();
+      save();
+      renderAll();
+      if(rec.diff > 0) msgs.push(`Излишек ${fmt(rec.diff)} добавлен в «Отложено»`);
+      else if(rec.diff < 0) msgs.push(`Из «Отложено» снято ${fmt(-rec.diff)}`);
+    }
+  }
+
   if(advice.incomeAction && Number(advice.incomeAction.amount) > 0){
     const m = addMonthIncome(advice.incomeAction.amount, advice.incomeAction.source || advice.incomeAction.note || '');
     if(m) msgs.push(m);
@@ -1005,7 +1071,6 @@ function renderAdvice(advice){
       }).join('')}
     </div>`);
   }
-
   if(advice.buyNow){
     const b = advice.buyNow;
     parts.push(`<div class="scenario">
@@ -1042,7 +1107,6 @@ function renderAdvice(advice){
   $('#adviceCard').hidden = false;
 }
 
-/* Главный обработчик команд (локальный парсер + ИИ) */
 async function processCommand(text, outEl){
   const raw = String(text || '').trim();
   if(!raw) return;
@@ -1056,7 +1120,6 @@ async function processCommand(text, outEl){
     return;
   }
 
-  // Идём в ИИ (для оценки цены покупки без суммы, сложных фраз, советов)
   if(outEl){
     outEl.style.display = 'block';
     outEl.textContent = 'ИИ думает…';
@@ -1066,12 +1129,9 @@ async function processCommand(text, outEl){
     const advice = await callAdvice(raw, 'auto');
     const applied = applyAiResult(advice);
     if(applied){
-      if(outEl){
-        outEl.textContent = applied;
-      }
+      if(outEl) outEl.textContent = applied;
       return;
     }
-    // Если это вопрос/совет — показываем на вкладке ИИ
     document.querySelector('.tab[data-tab="advisor"]').click();
     $('#queryInput').value = raw;
     renderAdvice(advice || {});
@@ -1164,7 +1224,6 @@ function migrate(old){
     s.profile = Object.assign(s.profile, old.profile || {});
     if(!Array.isArray(s.accounts)) s.accounts = [];
     if(!Array.isArray(s.knownPrices)) s.knownPrices = [];
-    // нормализуем месяцы
     if(s.months && typeof s.months === 'object'){
       for(const ym of Object.keys(s.months)){
         const m = s.months[ym] || {};
@@ -1271,12 +1330,32 @@ document.querySelectorAll('#quickPrompts .pill').forEach(pill => {
 $('#btnAddAcc').onclick = () => openAccountForm(null);
 $('#fabAdd').onclick = () => openAccountForm(null);
 
+/* Ручное редактирование полей месяца */
+$('#mIncomeInput').addEventListener('input', e => {
+  const m = getMonthData();
+  m.income = parseNum(e.target.value);
+  recalcAutoSave();
+  save();
+  // обновляем только показатели, чтобы не сбивать курсор
+  const expTotal = m.expenses.reduce((s,x)=>s+(Number(x.amount)||0),0);
+  const livingFund = Math.min(Number(m.income)||0, Number(m.livingBudget)||0);
+  const available = livingFund - expTotal;
+  const availEl = $('#mAvailableView');
+  if(availEl){ availEl.textContent = fmt(available); availEl.className = 'v ' + (available < 0 ? 'red' : 'green'); }
+  $('#mAutoSavedView').textContent = '+' + fmt(Number(m.autoSaved)||0);
+});
 $('#mLivingInput').addEventListener('input', e => {
   const m = getMonthData();
   m.livingBudget = parseNum(e.target.value);
+  state.profile.livingBudget = m.livingBudget;
   recalcAutoSave();
   save();
-  renderHome();
+  const expTotal = m.expenses.reduce((s,x)=>s+(Number(x.amount)||0),0);
+  const livingFund = Math.min(Number(m.income)||0, Number(m.livingBudget)||0);
+  const available = livingFund - expTotal;
+  const availEl = $('#mAvailableView');
+  if(availEl){ availEl.textContent = fmt(available); availEl.className = 'v ' + (available < 0 ? 'red' : 'green'); }
+  $('#mAutoSavedView').textContent = '+' + fmt(Number(m.autoSaved)||0);
 });
 
 $('#manualAddBtn').onclick = () => {
