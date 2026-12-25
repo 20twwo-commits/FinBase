@@ -1,4 +1,4 @@
-const CACHE = 'finpulse-v3';
+const CACHE = 'finpulse-v4';
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -16,7 +16,6 @@ self.addEventListener('fetch', e => {
 
   const url = new URL(req.url);
 
-  // API никогда не кэшируем
   if (url.pathname.startsWith('/api/')) {
     e.respondWith(fetch(req));
     return;
