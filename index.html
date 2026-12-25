@@ -1,0 +1,1119 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050811">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>ФинПульс — копилки и советник</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg">
+<style>
+:root{
+  --bg:#050811;
+  --bg2:#0A1020;
+  --card:#0C1426;
+  --card2:#101B33;
+  --border:#1D2C4D;
+  --text:#EAF2FF;
+  --muted:#7F92B8;
+  --blue:#38BDF8;
+  --indigo:#6366F1;
+  --cyan:#22D3EE;
+  --green:#34D399;
+  --red:#FB7185;
+  --radius:20px;
+  --shadow:0 10px 30px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none !important}
+html{-webkit-text-size-adjust:100%;max-width:100%;overflow-x:hidden}
+body{
+  margin:0;min-height:100dvh;color:var(--text);
+  font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  background:
+    radial-gradient(900px 500px at 10% -10%, rgba(56,189,248,.16), transparent 60%),
+    radial-gradient(700px 450px at 95% 0%, rgba(99,102,241,.18), transparent 60%),
+    var(--bg);
+  padding:calc(14px + env(safe-area-inset-top))
+          calc(14px + env(safe-area-inset-right))
+          calc(96px + env(safe-area-inset-bottom))
+          calc(14px + env(safe-area-inset-left));
+  overflow-x:hidden;
+}
+@media(min-width:760px){
+  body{max-width:760px;margin:0 auto;padding-top:24px}
+}
+h2,h3{margin:0 0 12px}
+h2{font-size:20px;font-weight:800;letter-spacing:-.2px}
+h3{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);font-weight:700}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.card{
+  background:linear-gradient(180deg, rgba(16,27,51,.92), rgba(9,15,29,.92));
+  border:1px solid var(--border);border-radius:var(--radius);
+  padding:16px;margin-bottom:14px;box-shadow:var(--shadow);
+  position:relative;overflow:hidden;
+}
+.card::before{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(135deg, rgba(56,189,248,.06), transparent 40%);
+}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.logo{
+  width:38px;height:38px;border-radius:12px;flex:0 0 auto;
+  background:linear-gradient(135deg,var(--blue),var(--indigo));
+  display:grid;place-items:center;box-shadow:0 0 20px rgba(56,189,248,.35);
+}
+.brand-title{font-size:19px;font-weight:800;letter-spacing:-.3px}
+.brand-sub{font-size:11px;color:var(--muted)}
+.icon-btn{
+  width:44px;height:44px;border-radius:13px;border:1px solid var(--border);
+  background:var(--card);color:var(--text);font-size:18px;cursor:pointer;
+  display:grid;place-items:center;flex:0 0 auto;
+}
+.hero-total{
+  font-size:36px;font-weight:800;letter-spacing:-.8px;margin:6px 0;
+  background:linear-gradient(90deg,#EAF2FF,#7DD3FC,#A5B4FC);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mini{
+  background:rgba(12,20,38,.8);border:1px solid var(--border);
+  border-radius:15px;padding:12px;
+}
+.mini .v{font-size:18px;font-weight:800;margin-top:4px}
+.env{
+  background:rgba(10,16,32,.85);border:1px solid var(--border);
+  border-radius:16px;padding:13px;margin-bottom:10px;
+}
+.env-top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.env-name{font-weight:700;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.env-sum{font-weight:800;color:var(--blue);white-space:nowrap}
+.bar{height:8px;background:#0A1224;border-radius:99px;overflow:hidden;margin-top:9px;border:1px solid var(--border)}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--indigo))}
+.btn{
+  width:100%;border:none;border-radius:14px;padding:13px 14px;font-size:15px;font-weight:700;
+  cursor:pointer;background:var(--card2);color:var(--text);border:1px solid var(--border);
+  margin-top:10px;min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.btn.primary{
+  background:linear-gradient(135deg,var(--blue),var(--indigo));color:#030712;border:none;
+  box-shadow:0 8px 22px rgba(56,189,248,.28);
+}
+.btn.danger{background:rgba(251,113,133,.12);color:var(--red);border-color:rgba(251,113,133,.3)}
+.btn.ghost{background:transparent}
+.field{background:rgba(12,20,38,.8);border:1px solid var(--border);border-radius:15px;padding:11px 13px;margin-bottom:11px}
+.field .lbl{display:block;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px}
+.field input,.field select,.field textarea{
+  width:100%;min-width:0;background:#070D1B;border:1px solid #24365C;color:var(--text);
+  border-radius:11px;padding:12px;font-size:16px;font-family:inherit;outline:none;min-height:46px;
+}
+.field textarea{resize:none;min-height:74px}
+.field input:focus,.field select:focus,.field textarea:focus{
+  border-color:var(--blue);box-shadow:0 0 0 3px rgba(56,189,248,.16);
+}
+.tabs{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
+  background:rgba(8,14,28,.85);border:1px solid var(--border);padding:4px;border-radius:15px;margin-bottom:14px;
+}
+.tab{
+  border:none;background:transparent;color:var(--muted);padding:10px 6px;border-radius:11px;
+  font-weight:700;font-size:13px;cursor:pointer;min-height:44px;
+}
+.tab.active{
+  background:linear-gradient(135deg,rgba(56,189,248,.18),rgba(99,102,241,.22));
+  color:var(--text);border:1px solid rgba(56,189,248,.35);
+}
+.msg{
+  padding:12px 13px;border-radius:16px;font-size:14px;line-height:1.45;
+  border:1px solid var(--border);white-space:pre-wrap;word-break:break-word;
+}
+.msg.ai{align-self:flex-start;background:rgba(15,23,42,.85);width:100%}
+.scenario{
+  background:rgba(9,15,29,.9);border:1px solid var(--border);border-radius:15px;
+  padding:13px;margin-top:10px;
+}
+.scenario h4{margin:0 0 8px;font-size:15px;color:#93C5FD}
+.scenario p{margin:0 0 8px;font-size:14px;line-height:1.45}
+.scenario ul{margin:6px 0 0;padding-left:18px;font-size:13px;color:#CBD5E1}
+.alloc-item{
+  background:rgba(12,20,38,.85);border:1px solid var(--border);border-radius:13px;
+  padding:11px;margin-top:8px;
+}
+.alloc-head{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:14px}
+.alloc-amount{color:var(--blue);white-space:nowrap}
+.warn{
+  background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.3);color:#FCD34D;
+  border-radius:13px;padding:10px 12px;font-size:12px;margin-top:10px;
+}
+.sheet-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.65);opacity:0;pointer-events:none;transition:.2s;z-index:40}
+.sheet-backdrop.open{opacity:1;pointer-events:auto}
+.sheet{
+  position:fixed;left:0;right:0;bottom:0;z-index:50;max-width:760px;margin:0 auto;
+  background:linear-gradient(180deg,#0C1426,#070C19);
+  border:1px solid var(--border);border-bottom:none;border-radius:24px 24px 0 0;
+  padding:16px 14px calc(24px + env(safe-area-inset-bottom));
+  transform:translateY(110%);transition:transform .26s cubic-bezier(.2,.9,.2,1);
+  max-height:90dvh;overflow-y:auto;
+}
+.sheet.open{transform:translateY(0)}
+.handle{width:40px;height:4px;background:#2A3D66;border-radius:9px;margin:0 auto 12px}
+.auth-wrap{min-height:82dvh;display:grid;place-items:center;padding:10px}
+.auth-card{
+  width:100%;max-width:380px;background:linear-gradient(180deg,#0C1426,#070C19);
+  border:1px solid var(--border);border-radius:24px;padding:24px 18px;box-shadow:var(--shadow);
+}
+.pill-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pill{
+  font-size:12px;padding:6px 10px;border-radius:99px;border:1px solid var(--border);
+  background:rgba(12,20,38,.8);color:#A5B4FC;cursor:pointer;
+}
+</style>
+</head>
+<body>
+
+<!-- PIN -->
+<div id="authScreen" class="auth-wrap" hidden>
+  <div class="auth-card">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+      <div class="logo">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path d="M4 17V9.5L12 4l8 5.5V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z" stroke="#031018" stroke-width="2"/>
+          <path d="M8.5 13.5h7M12 10v7" stroke="#031018" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">ФинПульс</div>
+        <div class="brand-sub">Копилки и ИИ-советник</div>
+      </div>
+    </div>
+    <div class="field">
+      <label class="lbl" for="pinInput">PIN-код доступа</label>
+      <input id="pinInput" type="password" inputmode="numeric" placeholder="По умолчанию 1234">
+    </div>
+    <div id="authErr" class="warn" style="display:none"></div>
+    <button class="btn primary" id="pinLoginBtn" type="button">Войти</button>
+    <p class="muted small" style="margin-top:10px">PIN задаётся переменной <code>FIN_PIN</code> в Layero (по умолчанию <code>1234</code>).</p>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" hidden>
+  <header>
+    <div class="brand">
+      <div class="logo">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path d="M4 17V9.5L12 4l8 5.5V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z" stroke="#031018" stroke-width="2"/>
+          <path d="M8.5 13.5h7M12 10v7" stroke="#031018" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">ФинПульс</div>
+        <div class="brand-sub" id="profileSub">Курган · инвестиции: новичок</div>
+      </div>
+    </div>
+    <button class="icon-btn" id="btnLogout" title="Выйти">⎋</button>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="pockets" type="button">💰 Копилки</button>
+    <button class="tab" data-tab="advisor" type="button">🤖 Советник</button>
+    <button class="tab" data-tab="settings" type="button">⚙️ Настройки</button>
+  </div>
+
+  <!-- КОПИЛКИ + МЕСЯЦ -->
+  <div id="tab-pockets">
+    <section class="card" id="monthCard">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h3 style="margin:0">Месяц <span id="monthLabel"></span></h3>
+        <button class="btn" id="voiceMonthBtn" type="button" title="Голосом: пришло ... на жизнь ..." style="width:auto;margin:0;padding:8px 12px;min-height:38px">🎤</button>
+      </div>
+      <div class="grid-2">
+        <div class="field" style="margin:0">
+          <label class="lbl" for="mIncome">Пришло, ₽</label>
+          <input id="mIncome" type="text" inputmode="decimal" placeholder="48000">
+        </div>
+        <div class="field" style="margin:0">
+          <label class="lbl" for="mLiving">На жизнь, ₽</label>
+          <input id="mLiving" type="text" inputmode="decimal" placeholder="40000">
+        </div>
+      </div>
+      <div style="margin-top:12px;text-align:center">
+        <div class="muted small">Можно отложить</div>
+        <div class="hero-total" id="mSurplus" style="font-size:32px">0 ₽</div>
+        <div class="muted small" id="mAllocatedInfo"></div>
+      </div>
+      <div class="bar" style="margin-top:8px"><i id="mBar" style="width:0%"></i></div>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+        <button class="btn primary" id="btnSaveSurplus" type="button" style="flex:1;min-width:140px;margin:0">Отложить остаток</button>
+        <button class="btn" id="btnAiAllocate" type="button" style="flex:1;min-width:140px;margin:0">🤖 Как распределить</button>
+      </div>
+      <p class="muted small" id="monthVoiceOut" style="margin-top:8px"></p>
+    </section>
+
+    <section class="card">
+      <div class="muted">Всего отложено</div>
+      <div class="hero-total" id="totalSaved">0 ₽</div>
+      <div class="grid-2" style="margin-top:10px">
+        <div class="mini">
+          <div class="muted small">Копилок</div>
+          <div class="v" id="envCount">0</div>
+        </div>
+        <div class="mini">
+          <div class="muted small">Средний остаток</div>
+          <div class="v" id="envAvg">0 ₽</div>
+        </div>
+      </div>
+      <button class="btn primary" id="btnAddEnv" type="button">＋ Добавить копилку</button>
+    </section>
+    <section class="card">
+      <h3>Мои копилки</h3>
+      <div id="envList"></div>
+    </section>
+  </div>
+
+  <!-- СОВЕТНИК -->
+  <div id="tab-advisor" hidden>
+    <section class="card">
+      <h3>Спроси советника</h3>
+      <div class="field">
+        <label class="lbl" for="queryInput">Что хочешь купить / решить</label>
+        <textarea id="queryInput" rows="3" placeholder="Например: пришло 48к, на жизнь 40к — сколько отложить? Или: нужна оперативка 16 ГБ, не срочно"></textarea>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn primary" id="askBtn" type="button" style="flex:1">Получить совет</button>
+        <button class="btn" id="voiceBtn" type="button" style="flex:0 0 56px;margin-top:10px">🎤</button>
+      </div>
+      <div class="pill-list" id="quickPrompts">
+        <span class="pill" data-q="Пришло 48000 ₽, на жизнь нужно 40000 ₽. Сколько можно отложить и как лучше распределить?" data-mode="allocate">Пришло 48к / жизнь 40к</span>
+        <span class="pill" data-q="Нужна оперативка 16 ГБ, не срочно, бюджет 4000 ₽">Оперативка 4к</span>
+        <span class="pill" data-q="Хочу купить SSD 1 ТБ, есть 5000 ₽, не горит">SSD 5к</span>
+        <span class="pill" data-q="Есть 10000 ₽, куда безопасно положить новичку на полгода">Куда вложить 10к</span>
+      </div>
+      <p class="muted small" id="voiceOut" style="margin-top:10px"></p>
+    </section>
+    <section class="card" id="adviceCard" hidden>
+      <h3>Ответ</h3>
+      <div id="adviceBody"></div>
+    </section>
+  </div>
+
+  <!-- НАСТРОЙКИ -->
+  <div id="tab-settings" hidden>
+    <section class="card">
+      <h3>Профиль</h3>
+      <div class="field">
+        <label class="lbl" for="sCity">Город</label>
+        <input id="sCity" value="Курган">
+      </div>
+      <div class="field">
+        <label class="lbl" for="sInvest">Знания в инвестициях</label>
+        <select id="sInvest">
+          <option value="новичок" selected>Новичок</option>
+          <option value="средний">Средний</option>
+          <option value="продвинутый">Продвинутый</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="lbl" for="sPc">Знания в компьютерах / железе</label>
+        <select id="sPc">
+          <option value="новичок">Новичок</option>
+          <option value="средний">Средний</option>
+          <option value="продвинутый" selected>Продвинутый</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="lbl" for="sLiving">Базовый бюджет «на жизнь» в месяц, ₽</label>
+        <input id="sLiving" type="text" inputmode="decimal" placeholder="40000">
+      </div>
+      <button class="btn primary" id="saveProfileBtn" type="button">Сохранить профиль</button>
+    </section>
+    <section class="card">
+      <h3>Ориентиры цен</h3>
+      <div class="field">
+        <label class="lbl" for="kpName">Что за товар</label>
+        <input id="kpName" placeholder="Оперативка DDR4 16 ГБ">
+      </div>
+      <div class="field">
+        <label class="lbl" for="kpPrice">Цена, ₽</label>
+        <input id="kpPrice" type="number" inputmode="decimal" placeholder="3500">
+      </div>
+      <div class="field">
+        <label class="lbl" for="kpSource">Источник</label>
+        <input id="kpSource" placeholder="Авито Курган / ДНС">
+      </div>
+      <button class="btn" id="addPriceBtn" type="button">＋ Запомнить цену</button>
+      <div id="priceList" style="margin-top:12px"></div>
+    </section>
+  </div>
+
+  <button class="icon-btn" id="fabAdd" style="position:fixed;right:18px;bottom:18px;width:62px;height:62px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--indigo));color:#031018;border:none;font-size:28px;z-index:20;box-shadow:0 10px 28px rgba(56,189,248,.35)">＋</button>
+</div>
+
+<div class="sheet-backdrop" id="sheetBackdrop"></div>
+<div class="sheet" id="sheet">
+  <div class="handle"></div>
+  <div id="sheetBody"></div>
+</div>
+
+<script>
+const KEY = 'finpulse_v1';
+
+function currentYM(){
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+}
+function defaultState(){
+  return {
+    profile: { city: 'Курган', investLevel: 'новичок', pcLevel: 'продвинутый', livingBudget: 40000 },
+    months: {},
+    envelopes: [
+      { id: 'cash', name: 'Свободные', amount: 0, goal: 0, note: 'Основная копилка' }
+    ],
+    knownPrices: [],
+    history: []
+  };
+}
+let state = defaultState();
+let syncTimer = null;
+let activeRec = null;
+let activeRecTarget = null;
+let depositFromMonth = false;
+
+const $ = s => document.querySelector(s);
+const fmt = n => new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0}).format(Math.round(n || 0)) + ' ₽';
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid = () => crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random());
+
+function parseNum(raw){
+  let s = String(raw ?? '').replace(/[\s\u00a0]/g,'').trim().toLowerCase();
+  if(!s) return 0;
+  s = s.replace(/(\d+(?:[.,]\d+)?)\s*(к|k|тыс\.?|тысяч[а-я]*)/g, (_,n)=> {
+    const v = parseFloat(n.replace(',','.')) || 0;
+    return String(v * 1000);
+  });
+  const lastComma = s.lastIndexOf(',');
+  const lastDot = s.lastIndexOf('.');
+  if(lastComma > -1 && lastDot > -1){
+    if(lastComma > lastDot) s = s.replace(/\./g,'').replace(',','.');
+    else s = s.replace(/,/g,'');
+  } else if(lastDot > -1){
+    const parts = s.split('.');
+    const last = parts[parts.length-1];
+    if(parts.length > 1 && last.length === 3 && parts.slice(1).every(p=>p.length===3)) s = parts.join('');
+  }
+  return parseFloat(s) || 0;
+}
+
+function saveLocal(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+function save(){
+  saveLocal();
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncState, 350);
+}
+async function syncState(){
+  try{
+    await fetch('/api/state', {
+      method: 'PUT',
+      headers: {'Content-Type':'application/json'},
+      credentials: 'same-origin',
+      body: JSON.stringify({ state })
+    });
+  }catch(e){}
+}
+
+function getMonthData(){
+  const ym = currentYM();
+  if(!state.months) state.months = {};
+  if(!state.months[ym]){
+    state.months[ym] = {
+      income: 0,
+      livingBudget: Number(state.profile?.livingBudget) || 40000,
+      allocated: 0
+    };
+  }
+  const m = state.months[ym];
+  if(m.livingBudget === undefined || m.livingBudget === null) m.livingBudget = Number(state.profile?.livingBudget) || 40000;
+  if(!Number.isFinite(Number(m.income))) m.income = 0;
+  if(!Number.isFinite(Number(m.allocated))) m.allocated = 0;
+  return m;
+}
+function monthTitle(ym){
+  const [y,m] = ym.split('-');
+  const names = ['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
+  return `${names[Number(m)-1]} ${y}`;
+}
+
+function openSheet(html){
+  stopVoice();
+  $('#sheetBody').innerHTML = html;
+  $('#sheet').classList.add('open');
+  $('#sheetBackdrop').classList.add('open');
+}
+function closeSheet(){
+  stopVoice();
+  $('#sheet').classList.remove('open');
+  $('#sheetBackdrop').classList.remove('open');
+}
+$('#sheetBackdrop').onclick = closeSheet;
+
+/* ================= МЕСЯЦ ================= */
+function updateMonthDisplay(){
+  const m = getMonthData();
+  const income = Number(m.income) || 0;
+  const living = Number(m.livingBudget) || 0;
+  const surplus = income - living;
+  const allocated = Number(m.allocated) || 0;
+  const remaining = surplus > 0 ? Math.max(0, surplus - allocated) : 0;
+
+  const surplusEl = $('#mSurplus');
+  if(surplusEl){
+    surplusEl.textContent = fmt(Math.max(0, surplus));
+    surplusEl.style.color = surplus < 0 ? 'var(--red)' : '';
+  }
+  const info = $('#mAllocatedInfo');
+  if(info){
+    if(surplus <= 0){
+      info.textContent = income ? 'Приход не превышает расходы на жизнь' : 'Укажи приход и сумму на жизнь';
+    } else if(allocated > 0){
+      info.textContent = `Из остатка уже отложено ${fmt(allocated)} · свободно ${fmt(remaining)}`;
+    } else {
+      info.textContent = `Свободно к отложению: ${fmt(remaining)}`;
+    }
+  }
+  const bar = $('#mBar');
+  if(bar){
+    const pct = living > 0 ? Math.min(100, (income / living) * 100) : 0;
+    bar.style.width = (income > 0 ? Math.max(0, pct) : 0) + '%';
+    bar.style.background = surplus < 0 ? 'var(--red)' : '';
+  }
+  $('#monthLabel').textContent = '· ' + monthTitle(currentYM());
+}
+
+function renderPockets(){
+  const m = getMonthData();
+  const inc = $('#mIncome'), liv = $('#mLiving');
+  if(inc && document.activeElement !== inc) inc.value = m.income || '';
+  if(liv && document.activeElement !== liv) liv.value = m.livingBudget || '';
+  updateMonthDisplay();
+
+  const total = state.envelopes.reduce((s,e)=>s + (Number(e.amount)||0), 0);
+  $('#totalSaved').textContent = fmt(total);
+  $('#envCount').textContent = state.envelopes.length;
+  $('#envAvg').textContent = state.envelopes.length ? fmt(total / state.envelopes.length) : '0 ₽';
+
+  $('#envList').innerHTML = state.envelopes.map(e => {
+    const pct = e.goal ? Math.min(100, (e.amount / e.goal) * 100) : 0;
+    return `<div class="env" data-id="${e.id}">
+      <div class="env-top">
+        <div class="env-name">${esc(e.name)}</div>
+        <div class="env-sum">${fmt(e.amount)}</div>
+      </div>
+      ${e.note ? `<div class="muted small" style="margin-top:4px">${esc(e.note)}</div>` : ''}
+      ${e.goal ? `<div class="bar"><i style="width:${pct}%"></i></div>
+        <div class="muted small" style="margin-top:4px">Цель: ${fmt(e.goal)} · ${Math.round(pct)}%</div>` : ''}
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button class="btn" data-add="${e.id}" type="button" style="margin-top:0">＋ Пополнить</button>
+        <button class="btn ghost" data-edit="${e.id}" type="button" style="margin-top:0">✎</button>
+      </div>
+    </div>`;
+  }).join('') || '<div class="muted">Пока нет копилок</div>';
+
+  document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => openDeposit(b.dataset.add, null, false));
+  document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openEnvelopeForm(b.dataset.edit));
+}
+
+/* ================= КОПИЛКИ ================= */
+function openEnvelopeForm(id){
+  const existing = id ? state.envelopes.find(e => e.id === id) : null;
+  openSheet(`
+    <h2>${existing ? 'Редактировать копилку' : 'Новая копилка'}</h2>
+    <div class="field">
+      <label class="lbl">Название</label>
+      <input id="envName" value="${existing ? esc(existing.name) : ''}" placeholder="Например: Оперативка">
+    </div>
+    <div class="field">
+      <label class="lbl">Сумма сейчас, ₽</label>
+      <input id="envAmount" type="text" inputmode="decimal" value="${existing ? existing.amount : ''}" placeholder="4000">
+    </div>
+    <div class="field">
+      <label class="lbl">Цель, ₽ (необязательно)</label>
+      <input id="envGoal" type="text" inputmode="decimal" value="${existing && existing.goal ? existing.goal : ''}" placeholder="8000">
+    </div>
+    <div class="field">
+      <label class="lbl">Заметка</label>
+      <input id="envNote" value="${existing ? esc(existing.note || '') : ''}" placeholder="На что копим">
+    </div>
+    <button class="btn primary" id="saveEnv" type="button">Сохранить</button>
+    ${existing ? `<button class="btn danger" id="delEnv" type="button">Удалить копилку</button>` : ''}
+  `);
+
+  $('#saveEnv').onclick = () => {
+    const name = $('#envName').value.trim();
+    if(!name) return;
+    const amount = parseNum($('#envAmount').value);
+    const goal = parseNum($('#envGoal').value);
+    const note = $('#envNote').value.trim();
+    if(existing){
+      existing.name = name;
+      existing.amount = amount;
+      existing.goal = goal;
+      existing.note = note;
+    } else {
+      state.envelopes.push({ id: uid(), name, amount, goal, note });
+    }
+    save();
+    closeSheet();
+    renderAll();
+  };
+  if(existing){
+    $('#delEnv').onclick = () => {
+      if(confirm('Удалить копилку?')){
+        state.envelopes = state.envelopes.filter(e => e.id !== existing.id);
+        save();
+        closeSheet();
+        renderAll();
+      }
+    };
+  }
+}
+
+function openDeposit(id, defaultAmount, fromMonth){
+  const env = state.envelopes.find(e => e.id === id);
+  if(!env) return;
+  depositFromMonth = !!fromMonth;
+  openSheet(`
+    <h2>Пополнить: ${esc(env.name)}</h2>
+    <div class="field">
+      <label class="lbl">Сумма, ₽</label>
+      <input id="depAmount" type="text" inputmode="decimal" placeholder="Например: 4000" value="${defaultAmount ?? ''}">
+    </div>
+    ${fromMonth ? `<p class="muted small">Это сумма из остатка месяца — она будет учтена как отложенная.</p>` : ''}
+    <button class="btn primary" id="doDep" type="button">Отложить</button>
+  `);
+  $('#depAmount').focus();
+  $('#doDep').onclick = () => {
+    const v = parseNum($('#depAmount').value);
+    if(!v) return;
+    env.amount = (Number(env.amount) || 0) + v;
+    if(depositFromMonth){
+      const m = getMonthData();
+      m.allocated = (Number(m.allocated) || 0) + v;
+    }
+    save();
+    closeSheet();
+    renderAll();
+  };
+}
+
+function openChooseEnvelopeForSurplus(amount){
+  const opts = state.envelopes.map(e =>
+    `<option value="${e.id}">${esc(e.name)} (${fmt(e.amount)})</option>`
+  ).join('');
+  openSheet(`
+    <h2>Куда отложить ${fmt(amount)}?</h2>
+    <div class="field">
+      <label class="lbl">Копилка</label>
+      <select id="chooseEnv">${opts}</select>
+    </div>
+    <div class="field">
+      <label class="lbl">Сумма, ₽</label>
+      <input id="chooseEnvAmount" type="text" inputmode="decimal" value="${amount}">
+    </div>
+    <button class="btn primary" id="doChooseEnv" type="button">Отложить</button>
+  `);
+  $('#doChooseEnv').onclick = () => {
+    const id = $('#chooseEnv').value;
+    const env = state.envelopes.find(e => e.id === id);
+    const v = parseNum($('#chooseEnvAmount').value);
+    if(!env || !v) return;
+    env.amount = (Number(env.amount) || 0) + v;
+    const m = getMonthData();
+    m.allocated = (Number(m.allocated) || 0) + v;
+    save();
+    closeSheet();
+    renderAll();
+  };
+}
+
+/* ================= СОВЕТНИК ================= */
+function renderAdvice(advice){
+  const body = $('#adviceBody');
+  const parts = [];
+  if(advice.summary) parts.push(`<div class="msg ai">${esc(advice.summary)}</div>`);
+
+  if(advice.allocation){
+    const a = advice.allocation;
+    const income = Number(a.income) || 0;
+    const living = Number(a.livingBudget) || 0;
+    const surplus = a.surplus !== undefined ? Number(a.surplus) : income - living;
+    const recs = Array.isArray(a.recommended) ? a.recommended : [];
+
+    const curM = getMonthData();
+    const differs = (income && Math.abs(income - (Number(curM.income)||0)) > 1) ||
+                    (living && Math.abs(living - (Number(curM.livingBudget)||0)) > 1);
+
+    parts.push(`<div class="scenario">
+      <h4>${esc(a.title || 'Распределение дохода')}</h4>
+      ${a.text ? `<p>${esc(a.text)}</p>` : ''}
+      <div class="grid-2" style="margin:8px 0">
+        <div class="mini"><div class="muted small">Пришло</div><div class="v">${fmt(income)}</div></div>
+        <div class="mini"><div class="muted small">На жизнь</div><div class="v">${fmt(living)}</div></div>
+        <div class="mini"><div class="muted small">Остаток</div><div class="v">${fmt(surplus)}</div></div>
+        <div class="mini"><div class="muted small">Рекомендовано отложить</div><div class="v">${fmt(recs.reduce((s,r)=>s+(Number(r.amount)||0),0))}</div></div>
+      </div>
+      ${differs ? `<button class="btn" id="applyMonthAmountsBtn" type="button">Применить суммы (${fmt(income)} / ${fmt(living)}) к месяцу</button>` : ''}
+      ${recs.length ? recs.map(r => {
+        const pct = Number(r.percent) || (surplus > 0 ? Math.round((Number(r.amount)||0)/surplus*100) : 0);
+        return `<div class="alloc-item">
+          <div class="alloc-head"><span>${esc(r.name)}</span><span class="alloc-amount">${fmt(r.amount)} · ${pct}%</span></div>
+          <div class="bar"><i style="width:${Math.min(100,pct)}%"></i></div>
+          ${r.reason ? `<div class="muted small" style="margin-top:6px">${esc(r.reason)}</div>` : ''}
+        </div>`;
+      }).join('') : ''}
+      ${recs.length ? `<button class="btn primary" id="applyPlanBtn" type="button">Отложить по плану в копилки (${fmt(recs.reduce((s,r)=>s+(Number(r.amount)||0),0))})</button>` : ''}
+      ${Array.isArray(a.tips) && a.tips.length ? `<ul>${a.tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+    </div>`);
+  }
+
+  if(advice.buyNow){
+    const b = advice.buyNow;
+    parts.push(`<div class="scenario">
+      <h4>${esc(b.title || 'Купить сейчас')}</h4>
+      ${b.text ? `<p>${esc(b.text)}</p>` : ''}
+      ${b.avito ? `<p><b>Авито (${esc(state.profile.city)}):</b> ${esc(b.avito)}</p>` : ''}
+      ${b.new ? `<p><b>Новое:</b> ${esc(b.new)}</p>` : ''}
+      ${Array.isArray(b.checklist) && b.checklist.length ? `<ul>${b.checklist.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+    </div>`);
+  }
+
+  if(advice.saveUp){
+    const s = advice.saveUp;
+    parts.push(`<div class="scenario">
+      <h4>${esc(s.title || 'Отложить / накопить')}</h4>
+      ${s.text ? `<p>${esc(s.text)}</p>` : ''}
+      ${s.months ? `<p><b>Срок:</b> ${esc(s.months)}</p>` : ''}
+    </div>`);
+  }
+
+  if(advice.invest){
+    const inv = advice.invest;
+    const opts = Array.isArray(inv.options) ? inv.options.map(o =>
+      `<li><b>${esc(o.name)}</b>: + ${esc(o.pros || '')}${o.cons ? ` / − ${esc(o.cons)}` : ''}</li>`
+    ).join('') : '';
+    parts.push(`<div class="scenario">
+      <h4>${esc(inv.title || 'Куда безопасно разместить')}</h4>
+      ${opts ? `<ul>${opts}</ul>` : ''}
+      ${inv.warning ? `<p class="muted small" style="margin-top:8px">${esc(inv.warning)}</p>` : ''}
+    </div>`);
+  }
+
+  if(advice.followUp) parts.push(`<div class="msg ai"><b>Уточнение:</b> ${esc(advice.followUp)}</div>`);
+  if(advice.disclaimer) parts.push(`<div class="warn">${esc(advice.disclaimer)}</div>`);
+
+  body.innerHTML = parts.join('');
+  $('#adviceCard').hidden = false;
+
+  const applyMonthBtn = document.getElementById('applyMonthAmountsBtn');
+  if(applyMonthBtn && advice.allocation){
+    applyMonthBtn.onclick = () => {
+      const a = advice.allocation;
+      const m = getMonthData();
+      if(a.income !== undefined) m.income = Number(a.income) || 0;
+      if(a.livingBudget !== undefined) m.livingBudget = Number(a.livingBudget) || 0;
+      m.allocated = 0;
+      save();
+      renderAll();
+      applyMonthBtn.textContent = 'Суммы применены ✓';
+      applyMonthBtn.disabled = true;
+    };
+  }
+
+  const applyPlanBtn = document.getElementById('applyPlanBtn');
+  if(applyPlanBtn && advice.allocation){
+    applyPlanBtn.onclick = () => {
+      const recs = Array.isArray(advice.allocation.recommended) ? advice.allocation.recommended : [];
+      if(!recs.length) return;
+      const sum = recs.reduce((s,r)=>s+(Number(r.amount)||0), 0);
+      if(!sum) return;
+      if(!confirm(`Отложить ${fmt(sum)} по плану? Будут созданы/пополнены копилки.`)) return;
+
+      for(const r of recs){
+        const amt = Number(r.amount) || 0;
+        if(!amt) continue;
+        const name = String(r.name || 'Копилка').trim();
+        let env = state.envelopes.find(e =>
+          e.name.toLowerCase() === name.toLowerCase() ||
+          e.name.toLowerCase().includes(name.toLowerCase()) ||
+          name.toLowerCase().includes(e.name.toLowerCase())
+        );
+        if(!env){
+          env = { id: uid(), name, amount: 0, goal: 0, note: 'Создано по плану ИИ' };
+          state.envelopes.push(env);
+        }
+        env.amount = (Number(env.amount) || 0) + amt;
+      }
+      const m = getMonthData();
+      m.allocated = (Number(m.allocated) || 0) + sum;
+      save();
+      renderAll();
+      applyPlanBtn.textContent = 'Отложено по плану ✓';
+      applyPlanBtn.disabled = true;
+    };
+  }
+}
+
+async function askAdvisor(queryOverride, opts = {}){
+  const q = (queryOverride || $('#queryInput').value || '').trim();
+  if(!q) return;
+  $('#queryInput').value = q;
+  const card = $('#adviceCard');
+  card.hidden = false;
+  $('#adviceBody').innerHTML = '<div class="msg ai">Думаю… анализирую месяц, копилки и профиль</div>';
+
+  try{
+    const r = await fetch('/api/advice', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      credentials: 'same-origin',
+      body: JSON.stringify({
+        query: q,
+        mode: opts.mode || 'auto',
+        profile: state.profile,
+        envelopes: state.envelopes,
+        monthly: { ...getMonthData(), month: currentYM() },
+        knownPrices: state.knownPrices
+      })
+    });
+    const data = await r.json();
+    if(!r.ok) throw new Error(data.error || 'Ошибка советника');
+    renderAdvice(data.advice || {});
+    state.history.unshift({ id: uid(), date: new Date().toISOString(), query: q, advice: data.advice });
+    state.history = state.history.slice(0, 30);
+    save();
+  }catch(e){
+    $('#adviceBody').innerHTML = `<div class="warn">Не удалось получить совет: ${esc(e.message)}</div>`;
+  }
+}
+
+/* ================= ГОЛОС ================= */
+const RU_NUMS_FULL = {
+  ноль:0, один:1, одна:1, два:2, две:2, три:3, четыре:4, пять:5, шесть:6, семь:7, восемь:8, девять:9,
+  десять:10, одиннадцать:11, двенадцать:12, тринадцать:13, четырнадцать:14, пятнадцать:15,
+  шестнадцать:16, семнадцать:17, восемнадцать:18, девятнадцать:19, двадцать:20, тридцать:30,
+  сорок:40, пятьдесят:50, шестьдесят:60, семьдесят:70, восемьдесят:80, девяносто:90,
+  сто:100, двести:200, триста:300, четыреста:400, пятьсот:500, шестьсот:600, семьсот:700,
+  восемьсот:800, девятьсот:900, тысяча:1000, тысячи:1000, тысяч:1000, тыс:1000
+};
+
+function extractNumberFromSlice(slice){
+  const s = String(slice || '').toLowerCase();
+  // цифры + возможный множитель
+  const dm = s.match(/(\d+(?:[ \u00a0]\d{3})*(?:[.,]\d+)?)\s*(к|k|тыс[а-я]*|тысяч[а-я]*)?/);
+  if(dm){
+    let val = parseNum(dm[1]);
+    if(dm[2] && /^(к|k|тыс|тысяч)/.test(dm[2]) && val < 1000) val *= 1000;
+    if(val > 0) return val;
+  }
+  // словами
+  const tokens = s.match(/[а-яё]+/g) || [];
+  let cur = 0, has = false;
+  for(const w of tokens.slice(0, 8)){
+    if(w in RU_NUMS_FULL){
+      const v = RU_NUMS_FULL[w];
+      if(v === 1000) cur = (cur || 1) * 1000;
+      else cur += v;
+      has = true;
+    } else if(has && w !== 'и'){
+      break;
+    }
+  }
+  return has && cur > 0 ? cur : 0;
+}
+
+function extractMoneyAfter(text, keywordRegex){
+  const m = keywordRegex.exec(text);
+  if(!m) return 0;
+  const rest = text.slice(m.index + m[0].length, m.index + m[0].length + 35);
+  return extractNumberFromSlice(rest);
+}
+
+function parseMonthlyPhrase(text){
+  const low = String(text || '').toLowerCase();
+  const income = extractMoneyAfter(low, /(?:пришл[оа]|доход|получил|получила|зашло|заработал|пришло на карту|пришло на счёт|пришло на счет)/i);
+  const living = extractMoneyAfter(low, /(?:на\s+жизнь|нужно\s+на\s+жизнь|расходы\s+на\s+жизнь|жизнь\s+нужно|базовые\s+расходы|живу\s+на)/i);
+  return { income, living };
+}
+
+function stopVoice(){
+  if(activeRec){
+    try{ activeRec.stop(); }catch(e){}
+    activeRec = null;
+  }
+  const b1 = $('#voiceBtn'); if(b1) b1.textContent = '🎤';
+  const b2 = $('#voiceMonthBtn'); if(b2) b2.textContent = '🎤';
+}
+
+function startVoice(target){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const out = target === 'month' ? $('#monthVoiceOut') : $('#voiceOut');
+  const btn = target === 'month' ? $('#voiceMonthBtn') : $('#voiceBtn');
+  if(!SR){
+    if(out) out.textContent = 'Голос не поддерживается в этом браузере.';
+    return;
+  }
+  if(activeRec){
+    stopVoice();
+    return;
+  }
+  const r = new SR();
+  r.lang = 'ru-RU';
+  r.interimResults = true;
+  r.continuous = false;
+  activeRec = r;
+  activeRecTarget = target;
+  let finalText = '', interimText = '';
+  if(btn) btn.textContent = '⏹';
+  if(out) out.textContent = 'Слушаю…';
+
+  r.onresult = e => {
+    let interim = '';
+    for(let i = e.resultIndex; i < e.results.length; i++){
+      const t = e.results[i][0].transcript;
+      if(e.results[i].isFinal) finalText += t;
+      else interim += t;
+    }
+    if(interim) interimText = interim;
+    if(out) out.textContent = '«' + (finalText || interimText).trim() + '»';
+  };
+  r.onerror = e => {
+    activeRec = null;
+    if(btn) btn.textContent = '🎤';
+    if(out) out.textContent = 'Ошибка голоса: ' + (e.error || 'unknown');
+  };
+  r.onend = () => {
+    activeRec = null;
+    if(btn) btn.textContent = '🎤';
+    const text = (finalText || interimText).trim();
+    if(!text){
+      if(out && out.textContent === 'Слушаю…') out.textContent = 'Ничего не услышал. Попробуй ещё раз.';
+      return;
+    }
+    if(target === 'month'){
+      const parsed = parseMonthlyPhrase(text);
+      if(parsed.income || parsed.living){
+        const m = getMonthData();
+        if(parsed.income) m.income = parsed.income;
+        if(parsed.living) m.livingBudget = parsed.living;
+        save();
+        renderPockets();
+        if(out) out.textContent = `«${text}» → пришло ${fmt(m.income)}, на жизнь ${fmt(m.livingBudget)}`;
+      } else {
+        if(out) out.textContent = `«${text}» — не понял суммы, отправляю советнику`;
+        $('#queryInput').value = text;
+        document.querySelector('.tab[data-tab="advisor"]').click();
+        askAdvisor(text);
+      }
+    } else {
+      $('#queryInput').value = text;
+      askAdvisor(text);
+    }
+  };
+  r.start();
+}
+
+/* ================= НАСТРОЙКИ ================= */
+function renderSettings(){
+  const p = state.profile || {};
+  $('#sCity').value = p.city || 'Курган';
+  $('#sInvest').value = p.investLevel || 'новичок';
+  $('#sPc').value = p.pcLevel || 'продвинутый';
+  $('#sLiving').value = p.livingBudget || 40000;
+
+  $('#priceList').innerHTML = (state.knownPrices || []).map((kp, i) => `
+    <div class="env">
+      <div class="env-top">
+        <div class="env-name">${esc(kp.name)}</div>
+        <div class="env-sum">${fmt(kp.price)}</div>
+      </div>
+      <div class="muted small">${esc(kp.source || 'вручную')}</div>
+      <button class="btn danger" data-delkp="${i}" type="button" style="margin-top:8px">Удалить</button>
+    </div>
+  `).join('') || '<div class="muted small">Пока нет ориентиров</div>';
+
+  document.querySelectorAll('[data-delkp]').forEach(b => b.onclick = () => {
+    state.knownPrices.splice(Number(b.dataset.delkp), 1);
+    save();
+    renderSettings();
+  });
+}
+
+/* ================= ОБЩИЙ РЕНДЕР ================= */
+function renderAll(){
+  const p = state.profile || {};
+  $('#profileSub').textContent = `${p.city || 'Курган'} · инвестиции: ${p.investLevel || 'новичок'}`;
+  renderPockets();
+  renderSettings();
+}
+
+/* ================= ЗАГРУЗКА ================= */
+async function loadState(){
+  try{
+    const r = await fetch('/api/state', { credentials: 'same-origin' });
+    if(r.ok){
+      const data = await r.json();
+      if(data.state){
+        state = Object.assign(defaultState(), data.state);
+        state.profile = Object.assign(defaultState().profile, state.profile || {});
+        if(!state.months || typeof state.months !== 'object') state.months = {};
+        state.envelopes = Array.isArray(state.envelopes) ? state.envelopes : defaultState().envelopes;
+        state.knownPrices = Array.isArray(state.knownPrices) ? state.knownPrices : [];
+        state.history = Array.isArray(state.history) ? state.history : [];
+        saveLocal();
+      }
+    }
+  }catch(e){}
+  renderAll();
+}
+
+async function loginPin(){
+  const pin = $('#pinInput').value.trim();
+  const err = $('#authErr');
+  err.style.display = 'none';
+  try{
+    const r = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      credentials: 'same-origin',
+      body: JSON.stringify({ pin })
+    });
+    const data = await r.json();
+    if(!r.ok) throw new Error(data.error || 'Неверный PIN');
+    $('#authScreen').hidden = true;
+    $('#app').hidden = false;
+    await loadState();
+  }catch(e){
+    err.textContent = e.message;
+    err.style.display = 'block';
+  }
+}
+
+async function init(){
+  const saved = localStorage.getItem(KEY);
+  if(saved){
+    try{
+      state = Object.assign(defaultState(), JSON.parse(saved));
+    }catch(e){}
+  }
+  try{ await fetch('/api/config'); }catch(e){}
+  $('#authScreen').hidden = false;
+}
+
+/* ================= СОБЫТИЯ ================= */
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.onclick = () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    ['pockets','advisor','settings'].forEach(id => {
+      $('#tab-' + id).hidden = tab.dataset.tab !== id;
+    });
+  };
+});
+
+$('#pinLoginBtn').onclick = loginPin;
+$('#pinInput').onkeydown = e => { if(e.key === 'Enter') loginPin(); };
+
+$('#btnLogout').onclick = async () => {
+  try{ await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }); }catch(e){}
+  $('#app').hidden = true;
+  $('#authScreen').hidden = false;
+  $('#pinInput').value = '';
+};
+
+/* Месяц поля */
+$('#mIncome').addEventListener('input', e => {
+  const m = getMonthData();
+  m.income = parseNum(e.target.value);
+  save();
+  updateMonthDisplay();
+});
+$('#mLiving').addEventListener('input', e => {
+  const m = getMonthData();
+  m.livingBudget = parseNum(e.target.value);
+  save();
+  updateMonthDisplay();
+});
+$('#btnSaveSurplus').onclick = () => {
+  const m = getMonthData();
+  const surplus = (Number(m.income)||0) - (Number(m.livingBudget)||0);
+  const allocated = Number(m.allocated) || 0;
+  const remaining = Math.max(0, surplus - allocated);
+  if(remaining <= 0){
+    alert('Свободного остатка для отложения нет');
+    return;
+  }
+  if(!state.envelopes.length){
+    openEnvelopeForm(null);
+    return;
+  }
+  openChooseEnvelopeForSurplus(remaining);
+};
+$('#btnAiAllocate').onclick = () => {
+  const m = getMonthData();
+  const q = `Пришло ${m.income} ₽, на жизнь нужно ${m.livingBudget} ₽. Сколько можно отложить и как лучше распределить остаток?`;
+  document.querySelector('.tab[data-tab="advisor"]').click();
+  askAdvisor(q, { mode: 'allocate' });
+  $('#adviceCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
+$('#voiceMonthBtn').onclick = () => startVoice('month');
+
+$('#btnAddEnv').onclick = () => openEnvelopeForm(null);
+$('#fabAdd').onclick = () => openEnvelopeForm(null);
+
+$('#askBtn').onclick = () => askAdvisor();
+$('#voiceBtn').onclick = () => startVoice('advisor');
+
+document.querySelectorAll('#quickPrompts .pill').forEach(pill => {
+  pill.onclick = () => {
+    $('#queryInput').value = pill.dataset.q;
+    askAdvisor(pill.dataset.q, { mode: pill.dataset.mode || 'auto' });
+  };
+});
+
+$('#saveProfileBtn').onclick = () => {
+  state.profile = {
+    city: $('#sCity').value.trim() || 'Курган',
+    investLevel: $('#sInvest').value,
+    pcLevel: $('#sPc').value,
+    livingBudget: parseNum($('#sLiving').value) || 40000
+  };
+  const m = getMonthData();
+  if(!m.income && !m.allocated){
+    m.livingBudget = state.profile.livingBudget;
+  }
+  save();
+  renderAll();
+  alert('Профиль сохранён');
+};
+
+$('#addPriceBtn').onclick = () => {
+  const name = $('#kpName').value.trim();
+  const price = parseNum($('#kpPrice').value);
+  const source = $('#kpSource').value.trim() || 'вручную';
+  if(!name || !price) return;
+  state.knownPrices.unshift({ id: uid(), name, price, source });
+  $('#kpName').value = '';
+  $('#kpPrice').value = '';
+  $('#kpSource').value = '';
+  save();
+  renderSettings();
+};
+
+init();
+if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+</script>
+</body>
+</html>
