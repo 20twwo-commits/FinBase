@@ -125,10 +125,9 @@ async function askGigaChat({ authKey, model, profile, accounts, monthly, query, 
   const living = Number(monthly?.livingBudget) || Number(profile?.livingBudget) || 0;
   const expenses = Array.isArray(monthly?.expenses) ? monthly.expenses : [];
   const expensesTotal = expenses.reduce((s, x) => s + (Number(x.amount) || 0), 0);
-  const livingFund = Math.min(income, living);
-  const available = livingFund - expensesTotal;
-  const surplus = Math.max(0, income - living);
-  const autoSaved = Number(monthly?.autoSaved) || 0;
+  const investedTotal = Number(monthly?.investedTotal) || 0;
+  const baseRemainder = income - living;
+  const freeRemainder = baseRemainder - expensesTotal - investedTotal;
 
   const pricesText = (knownPrices || []).slice(0, 20).map(p =>
     `- ${p.name}: ${p.price} ₽ (${p.source || 'вручную'})`
@@ -141,16 +140,15 @@ async function askGigaChat({ authKey, model, profile, accounts, monthly, query, 
 - Инвестиции: ${profile?.investLevel || 'новичок'} (для новичка — только простые инструменты, без риска и обещаний доходности)
 - ПК/железо: ${profile?.pcLevel || 'продвинутый'}
 
-Месяц ${monthly?.month || ''}:
-- Пришло (доход): ${income} ₽
-- Нужно на жизнь (бюджет): ${living} ₽
-- Траты на жизнь: ${expensesTotal} ₽ (${expenses.map(e=>e.name+':'+e.amount).join(', ') || 'нет'})
-- Фонд на жизнь: ${livingFund} ₽
-- Осталось на жизнь: ${available} ₽
-- Излишек (пришло больше, чем нужно на жизнь): ${surplus} ₽
-- Уже авто-отложено из излишка: ${autoSaved} ₽
+Месяц ${monthly?.month || ''} (модель «вводные данные → остаток»):
+- Пришло (вводное, доход): ${income} ₽
+- На жизнь (вводное, базовый бюджет): ${living} ₽
+- Базовый остаток (Пришло − На жизнь): ${baseRemainder} ₽
+- Траты за месяц: ${expensesTotal} ₽ (${expenses.map(e=>e.name+':'+e.amount).join(', ') || 'нет'})
+- Вложено/отложено за месяц: ${investedTotal} ₽
+- Свободный остаток (Пришло − На жизнь − Траты − Вложено): ${freeRemainder} ₽
 
-Всего отложено: ${totalSaved} ₽
+Всего отложено в счетах: ${totalSaved} ₽
 Счета и копилки:
 ${accText}
 
@@ -161,9 +159,10 @@ ${pricesText}
 Запрос пользователя: «${query}»
 
 Задачи:
-1. Если пользователь просит ИЗМЕНИТЬ/УСТАНОВИТЬ сумму дохода за месяц или бюджет на жизнь (например: «измени пришло на 48000», «поставь доход 50к», «живу на 40000», «пришло на жизнь 40000», «бюджет на жизнь 35к»):
+1. Если пользователь задаёт/меняет вводные «Пришло» или «На жизнь» (например: «живу на 40000», «поставь на жизнь 40к», «пришло на жизнь 40000», «измени пришло на 48000», «доход за месяц 48к»):
    - верни monthlyAction: { "income": number|null, "livingBudget": number|null }.
-   - Меняй только то поле, которое просят; второе оставляй null.
+   - «на жизнь / живу на / бюджет на жизнь» — это livingBudget.
+   - «пришло / доход / приход» (без «на жизнь») — это income.
 2. Если пользователь сообщает о НОВОМ ПОСТУПЛЕНИИ (например: «сегодня получил 200 рублей с ремонта», «заработал 5000», «пришло 3000»):
    - верни incomeAction: { amount: число, source: "ремонт/подработка/...", note: "..." }.
 3. Если пользователь сообщает о ТРАТЕ/ПОКУПКЕ (например: «купил энергетик», «потратил 150 на кофе», «заплатил за такси 300»):
