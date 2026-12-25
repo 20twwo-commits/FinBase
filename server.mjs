@@ -163,19 +163,18 @@ ${pricesText}
 «${query}»
 
 Задачи:
-1. Если пользователь просит УДАЛИТЬ/УБРАТЬ счёт, вклад или копилку (например: «убери счет ВТБ», «удали вклад 8к», «убери 8000 со счета»):
-   - верни accountAction с action="delete" и targetName (название или банк или сумма, по которой найти счёт, например "ВТБ" или "Счёт ВТБ").
-2. Если пользователь просит ИЗМЕНИТЬ/ОТРЕДАКТИРОВАТЬ счёт (например: «измени ставку ВТБ на 18%», «поменяй срок на 6 месяцев», «переименуй счёт», «поставь сумму 5000»):
-   - верни accountAction с action="update", targetName, и новыми полями (name, amount, rate, termMonths, note).
-3. Если пользователь просит СНЯТЬ/ВЫВЕСТИ деньги со счёта (например: «сними 2000 со счета ВТБ», «вывел 5к»):
-   - верни accountAction с action="withdraw", targetName и amount (сколько снять).
-4. Если пользователь сообщает, что ВЛОЖИЛ/ПОЛОЖИЛ/ОТКРЫЛ/ОТЛОЖИЛ (например «вложил 8к на счет ВТБ под 16% на 3 месяца»):
-   - верни accountAction с action="create" (или "deposit", если такой счёт уже есть), name (например "Счёт ВТБ"), amount, rate (число, годовых %), termMonths (число или null), note.
-5. Если вопрос про распределение дохода/месяца (mode="allocate" или «пришло 48к, на жизнь 40к»):
-   - посчитай surplus = income - livingBudget, предложи allocation.recommended (список копилок/счетов с суммами).
-6. Если вопрос про покупку (оперативка, SSD и т.п.) — дай buyNow, saveUp, invest.
-7. Если данных мало — followUp.
-8. Никаких персональных инвестиционных рекомендаций как факта и обещаний доходности.
+1. Если пользователь просит УДАЛИТЬ/УБРАТЬ счёт, вклад или копилку:
+   - верни accountAction с action="delete" и targetName (название или банк или сумма, по которой найти счёт).
+2. Если пользователь просит ИЗМЕНИТЬ счёт:
+   - верни accountAction с action="update", targetName и новыми полями.
+3. Если пользователь просит СНЯТЬ/ВЫВЕСТИ деньги:
+   - верни accountAction с action="withdraw", targetName и amount.
+4. Если пользователь сообщает, что ВЛОЖИЛ/ПОЛОЖИЛ/ОТКРЫЛ/ОТЛОЖИЛ:
+   - верни accountAction с action="create" (или "deposit"), name, amount, rate, termMonths, note.
+5. Если вопрос про распределение дохода/месяца:
+   - посчитай surplus, предложи allocation.recommended.
+6. Если вопрос про покупку — дай buyNow, saveUp, invest.
+7. Никаких персональных инвестиционных рекомендаций как факта и обещаний доходности.
 
 Верни СТРОГО JSON без markdown:
 {
@@ -187,35 +186,21 @@ ${pricesText}
     "amount": 8000,
     "rate": 16,
     "termMonths": 3,
-    "note": "вклад под 16% на 3 мес."
+    "note": "..."
   } | null,
   "allocation": {
     "title": "Распределение дохода",
     "income": number,
     "livingBudget": number,
     "surplus": number,
-    "text": "объяснение",
-    "recommended": [{"name": "Подушка", "amount": number, "percent": number, "reason": "почему"}],
-    "tips": ["совет"]
+    "text": "...",
+    "recommended": [{"name": "...", "amount": number, "percent": number, "reason": "..."}],
+    "tips": ["..."]
   } | null,
-  "buyNow": {
-    "title": "Купить сейчас",
-    "text": "разбор",
-    "avito": "что смотреть на Авито",
-    "new": "что смотреть из нового",
-    "checklist": ["пункт"]
-  } | null,
-  "saveUp": {
-    "title": "Отложить / накопить",
-    "text": "сколько и за какой срок",
-    "months": "примерно N месяцев"
-  } | null,
-  "invest": {
-    "title": "Куда безопасно разместить",
-    "options": [{"name": "Накопительный счёт", "pros": "...", "cons": "..."}],
-    "warning": "риски"
-  } | null,
-  "followUp": "уточнение или пустая строка",
+  "buyNow": { "title": "...", "text": "...", "avito": "...", "new": "...", "checklist": ["..."] } | null,
+  "saveUp": { "title": "...", "text": "...", "months": "..." } | null,
+  "invest": { "title": "...", "options": [{"name": "...", "pros": "...", "cons": "..."}], "warning": "..." } | null,
+  "followUp": "",
   "disclaimer": "Это информационная помощь, не индивидуальная инвестиционная рекомендация."
 }`;
 
@@ -275,6 +260,12 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
 
   const urlPath = req.url.split('?')[0];
+
+  if (urlPath.startsWith('/api/')) {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
+  }
 
   if (req.method === 'GET' && urlPath === '/api/config') {
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
