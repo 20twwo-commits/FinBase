@@ -15,7 +15,6 @@ const BASES = ['https://api.giga.chat/v1', 'https://gigachat.devices.sberbank.ru
 let tokenCache = { token: '', exp: 0 };
 let db = null;
 
-/* ================= DB ================= */
 async function initDb() {
   const url = (process.env.DATABASE_URL || '').trim();
   if (!url) {
@@ -35,7 +34,7 @@ async function initDb() {
         updated_at TIMESTAMPTZ DEFAULT NOW()
       )
     `);
-    console.log('✅ Neon подключена (таблица fin_state готова)');
+    console.log('✅ Neon подключена (fin_state)');
     return pool;
   } catch (e) {
     console.error('❌ Ошибка Neon:', e.message);
@@ -44,7 +43,6 @@ async function initDb() {
 }
 const dbReady = initDb();
 
-/* ================= HELPERS ================= */
 async function readJson(req) {
   let body = '';
   for await (const chunk of req) body += chunk;
@@ -66,9 +64,7 @@ function setCookie(res, name, value, maxAge = 2592000) {
 function clearCookie(res, name) {
   res.setHeader('Set-Cookie', `${name}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0`);
 }
-function defaultPin() {
-  return process.env.FIN_PIN || '1234';
-}
+function defaultPin() { return process.env.FIN_PIN || '1234'; }
 function verifyPin(pin) {
   const expected = defaultPin();
   const a = Buffer.from(String(pin || ''));
@@ -77,7 +73,6 @@ function verifyPin(pin) {
   return crypto.timingSafeEqual(a, b);
 }
 
-/* ================= GIGACHAT ================= */
 async function getToken(authKey) {
   if (tokenCache.token && Date.now() < tokenCache.exp - 60000) return tokenCache.token;
   const res = await fetch(OAUTH_URL, {
@@ -128,79 +123,74 @@ async function askGigaChat({ authKey, model, profile, accounts, monthly, query, 
 
   const income = Number(monthly?.income) || 0;
   const living = Number(monthly?.livingBudget) || Number(profile?.livingBudget) || 0;
-  const surplusCalc = income - living;
-  const allocated = Number(monthly?.allocated) || 0;
-  const remainingSurplus = surplusCalc > 0 ? Math.max(0, surplusCalc - allocated) : 0;
+  const expenses = Array.isArray(monthly?.expenses) ? monthly.expenses : [];
+  const expensesTotal = expenses.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+  const livingFund = Math.min(income, living);
+  const available = livingFund - expensesTotal;
+  const surplus = Math.max(0, income - living);
+  const autoSaved = Number(monthly?.autoSaved) || 0;
 
   const pricesText = (knownPrices || []).slice(0, 20).map(p =>
     `- ${p.name}: ${p.price} ₽ (${p.source || 'вручную'})`
   ).join('\n') || '- нет сохранённых ориентиров';
 
-  const prompt = `Ты — персональный финансовый и технический помощник. Отвечай по-русски, трезво, без выдуманных цен, с практическими сценариями.
+  const prompt = `Ты — персональный финансовый и технический помощник. Отвечай по-русски, трезво, без выдуманных цен там, где их не просят, с практическими сценариями.
 
-Профиль пользователя:
+Профиль:
 - Город: ${profile?.city || 'Курган'}
-- Знания в инвестициях: ${profile?.investLevel || 'новичок'} (для новичка — только простые и понятные инструменты, без риска и без обещаний доходности)
-- Знания в компьютерах/железе: ${profile?.pcLevel || 'продвинутый'}
+- Инвестиции: ${profile?.investLevel || 'новичок'} (для новичка — только простые инструменты, без риска и обещаний доходности)
+- ПК/железо: ${profile?.pcLevel || 'продвинутый'}
 
-Текущий месяц:
-- Месяц: ${monthly?.month || ''}
+Месяц ${monthly?.month || ''}:
 - Пришло (доход): ${income} ₽
-- На жизнь (базовые расходы): ${living} ₽
-- Расчётный остаток: ${surplusCalc} ₽
-- Уже отложено из остатка: ${allocated} ₽
-- Свободный остаток: ${remainingSurplus} ₽
+- Нужно на жизнь (бюджет): ${living} ₽
+- Траты на жизнь: ${expensesTotal} ₽ (${expenses.map(e=>e.name+':'+e.amount).join(', ') || 'нет'})
+- Фонд на жизнь: ${livingFund} ₽
+- Осталось на жизнь: ${available} ₽
+- Излишек (пришло больше, чем нужно на жизнь): ${surplus} ₽
+- Уже авто-отложено из излишка: ${autoSaved} ₽
 
 Всего отложено: ${totalSaved} ₽
-Текущие счета и копилки:
+Счета и копилки:
 ${accText}
 
-Сохранённые ориентиры по ценам:
+Ориентиры цен:
 ${pricesText}
 
-Режим запроса: ${mode || 'auto'}
-Запрос пользователя:
-«${query}»
+Режим: ${mode || 'auto'}
+Запрос пользователя: «${query}»
 
 Задачи:
-1. Если пользователь просит УДАЛИТЬ/УБРАТЬ счёт, вклад или копилку:
-   - верни accountAction с action="delete" и targetName (название или банк или сумма, по которой найти счёт).
-2. Если пользователь просит ИЗМЕНИТЬ счёт:
-   - верни accountAction с action="update", targetName и новыми полями.
-3. Если пользователь просит СНЯТЬ/ВЫВЕСТИ деньги:
-   - верни accountAction с action="withdraw", targetName и amount.
-4. Если пользователь сообщает, что ВЛОЖИЛ/ПОЛОЖИЛ/ОТКРЫЛ/ОТЛОЖИЛ:
-   - верни accountAction с action="create" (или "deposit"), name, amount, rate, termMonths, note.
-5. Если вопрос про распределение дохода/месяца:
-   - посчитай surplus, предложи allocation.recommended.
-6. Если вопрос про покупку — дай buyNow, saveUp, invest.
-7. Никаких персональных инвестиционных рекомендаций как факта и обещаний доходности.
+1. Если пользователь сообщает о ПОЛУЧЕНИИ денег (например: «сегодня получил 200 рублей с ремонта», «заработал 5000», «пришло 3000»):
+   - верни incomeAction: { amount: число, source: "ремонт/подработка/...", note: "..." }.
+2. Если пользователь сообщает о ТРАТЕ/ПОКУПКЕ (например: «купил энергетик», «потратил 150 на кофе», «заплатил за такси 300»):
+   - верни expenseAction: { name: "энергетик", amount: число, estimated: boolean }.
+   - Если сумма НЕ указана явно — оцени типичную цену в рублях для его города/ситуации (например, энергетик ~140-160 ₽) и поставь estimated: true.
+3. Если пользователь просит СОЗДАТЬ/ПОЛОЖИТЬ/ВЛОЖИТЬ/УБРАТЬ/ИЗМЕНИТЬ счёт или вклад:
+   - верни accountAction: { action: "create"|"deposit"|"update"|"delete"|"withdraw", targetName, name, amount, rate, termMonths, note }.
+4. Если вопрос про распределение дохода или покупку (оперативка и т.п.) — дай allocation / buyNow / saveUp / invest.
+5. Если данных мало — followUp.
+6. Никаких обещаний доходности и индивидуальных инвестиционных рекомендаций как факта.
 
 Верни СТРОГО JSON без markdown:
 {
   "summary": "краткий вывод",
+  "incomeAction": { "amount": number, "source": string, "note": string } | null,
+  "expenseAction": { "name": string, "amount": number, "estimated": boolean } | null,
   "accountAction": {
-    "action": "create" | "deposit" | "update" | "delete" | "withdraw",
-    "targetName": "Счёт ВТБ или ВТБ или 8000",
-    "name": "Счёт ВТБ",
-    "amount": 8000,
-    "rate": 16,
-    "termMonths": 3,
-    "note": "..."
+    "action": "create"|"deposit"|"update"|"delete"|"withdraw",
+    "targetName": string,
+    "name": string,
+    "amount": number,
+    "rate": number,
+    "termMonths": number|null,
+    "note": string
   } | null,
-  "allocation": {
-    "title": "Распределение дохода",
-    "income": number,
-    "livingBudget": number,
-    "surplus": number,
-    "text": "...",
-    "recommended": [{"name": "...", "amount": number, "percent": number, "reason": "..."}],
-    "tips": ["..."]
-  } | null,
-  "buyNow": { "title": "...", "text": "...", "avito": "...", "new": "...", "checklist": ["..."] } | null,
-  "saveUp": { "title": "...", "text": "...", "months": "..." } | null,
-  "invest": { "title": "...", "options": [{"name": "...", "pros": "...", "cons": "..."}], "warning": "..." } | null,
-  "followUp": "",
+  "allocation": { "title": string, "income": number, "livingBudget": number, "surplus": number, "text": string, "recommended": [{"name":string,"amount":number,"percent":number,"reason":string}], "tips": [string] } | null,
+  "buyNow": { "title": string, "text": string, "avito": string, "new": string, "checklist": [string] } | null,
+  "saveUp": { "title": string, "text": string, "months": string } | null,
+  "invest": { "title": string, "options": [{"name":string,"pros":string,"cons":string}], "warning": string } | null,
+  "followUp": string,
   "disclaimer": "Это информационная помощь, не индивидуальная инвестиционная рекомендация."
 }`;
 
@@ -240,7 +230,6 @@ ${pricesText}
   throw new Error('GigaChat не смог ответить: ' + lastErr);
 }
 
-/* ================= SERVER ================= */
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -360,7 +349,7 @@ const server = http.createServer(async (req, res) => {
         authKey,
         model,
         profile: data.profile || {},
-        accounts: data.accounts || data.envelopes || [],
+        accounts: data.accounts || [],
         monthly: data.monthly || {},
         query: data.query || '',
         knownPrices: data.knownPrices || [],
