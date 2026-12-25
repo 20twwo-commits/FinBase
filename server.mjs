@@ -119,11 +119,11 @@ async function askGigaChat({ authKey, model, profile, accounts, monthly, query, 
   const token = await getToken(authKey);
   const accList = (accounts || []);
   const totalSaved = accList.reduce((s, e) => s + (Number(e.amount) || 0), 0);
-  const accText = accList.map(e => {
+  const accText = accList.map((e, idx) => {
     const rateStr = e.rate ? `, ставка ${e.rate}% годовых` : '';
     const termStr = e.termMonths ? `, срок ${e.termMonths} мес.` : '';
     const endStr = e.endDate ? `, до ${e.endDate}` : '';
-    return `- ${e.name}: ${e.amount} ₽${rateStr}${termStr}${endStr}${e.note ? ` (${e.note})` : ''}`;
+    return `${idx+1}. ${e.name}: ${e.amount} ₽${rateStr}${termStr}${endStr}${e.note ? ` (${e.note})` : ''}`;
   }).join('\n') || '- пока пусто';
 
   const income = Number(monthly?.income) || 0;
@@ -152,7 +152,7 @@ async function askGigaChat({ authKey, model, profile, accounts, monthly, query, 
 - Свободный остаток: ${remainingSurplus} ₽
 
 Всего отложено: ${totalSaved} ₽
-Счета и копилки:
+Текущие счета и копилки:
 ${accText}
 
 Сохранённые ориентиры по ценам:
@@ -163,19 +163,26 @@ ${pricesText}
 «${query}»
 
 Задачи:
-1. Если пользователь сообщает, что вложил/положил/открыл счёт/вклад (например «вложил 8к на счет ВТБ под 16% на 3 месяца»):
-   - верни объект accountAction с полями: name (например "Счёт ВТБ"), amount (число), rate (число, годовых %), termMonths (число или null), note.
-   - если это просто отложил на цель без процентов — rate: 0, termMonths: null.
-2. Если вопрос про распределение дохода/месяца (mode="allocate" или «пришло 48к, на жизнь 40к»):
+1. Если пользователь просит УДАЛИТЬ/УБРАТЬ счёт, вклад или копилку (например: «убери счет ВТБ», «удали вклад 8к», «убери 8000 со счета»):
+   - верни accountAction с action="delete" и targetName (название или банк или сумма, по которой найти счёт, например "ВТБ" или "Счёт ВТБ").
+2. Если пользователь просит ИЗМЕНИТЬ/ОТРЕДАКТИРОВАТЬ счёт (например: «измени ставку ВТБ на 18%», «поменяй срок на 6 месяцев», «переименуй счёт», «поставь сумму 5000»):
+   - верни accountAction с action="update", targetName, и новыми полями (name, amount, rate, termMonths, note).
+3. Если пользователь просит СНЯТЬ/ВЫВЕСТИ деньги со счёта (например: «сними 2000 со счета ВТБ», «вывел 5к»):
+   - верни accountAction с action="withdraw", targetName и amount (сколько снять).
+4. Если пользователь сообщает, что ВЛОЖИЛ/ПОЛОЖИЛ/ОТКРЫЛ/ОТЛОЖИЛ (например «вложил 8к на счет ВТБ под 16% на 3 месяца»):
+   - верни accountAction с action="create" (или "deposit", если такой счёт уже есть), name (например "Счёт ВТБ"), amount, rate (число, годовых %), termMonths (число или null), note.
+5. Если вопрос про распределение дохода/месяца (mode="allocate" или «пришло 48к, на жизнь 40к»):
    - посчитай surplus = income - livingBudget, предложи allocation.recommended (список копилок/счетов с суммами).
-3. Если вопрос про покупку (оперативка, SSD и т.п.) — дай buyNow, saveUp, invest.
-4. Если данных мало — followUp.
-5. Никаких персональных инвестиционных рекомендаций как факта и обещаний доходности.
+6. Если вопрос про покупку (оперативка, SSD и т.п.) — дай buyNow, saveUp, invest.
+7. Если данных мало — followUp.
+8. Никаких персональных инвестиционных рекомендаций как факта и обещаний доходности.
 
 Верни СТРОГО JSON без markdown:
 {
   "summary": "краткий вывод",
   "accountAction": {
+    "action": "create" | "deposit" | "update" | "delete" | "withdraw",
+    "targetName": "Счёт ВТБ или ВТБ или 8000",
     "name": "Счёт ВТБ",
     "amount": 8000,
     "rate": 16,
@@ -221,7 +228,7 @@ ${pricesText}
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model: m,
-        temperature: 0.2,
+        temperature: 0.15,
         messages: [{ role: 'user', content: prompt }]
       })
     });
