@@ -141,7 +141,6 @@ header{display:flex;justify-content:space-between;align-items:center;gap:10px;ma
     <button class="tab" data-tab="settings" type="button">⚙️ Профиль</button>
   </div>
 
-  <!-- ГЛАВНАЯ: НАКОПЛЕНИЯ И СЧЕТА -->
   <div id="tab-home">
     <section class="card">
       <div class="muted">Всего отложено сейчас</div>
@@ -153,22 +152,22 @@ header{display:flex;justify-content:space-between;align-items:center;gap:10px;ma
       </div>
     </section>
 
-    <!-- Быстрый ввод через голос/текст/ИИ -->
     <section class="card">
-      <h3>Быстро добавить счёт или отложить (ИИ / голос)</h3>
+      <h3>Быстро добавить / изменить / убрать (ИИ / голос)</h3>
       <div class="quick-ai">
         <div class="field">
-          <label class="lbl" for="quickAiInput">Например: вложил 8к на счет ВТБ под 16% на 3 месяца</label>
+          <label class="lbl" for="quickAiInput">Например: вложил 8к на счет ВТБ под 16% на 3 месяца · или: убери счет ВТБ · или: сними 2000 с ВТБ</label>
           <textarea id="quickAiInput" rows="2" placeholder="вложил 8к на счет ВТБ под 16% на 3 месяца"></textarea>
         </div>
         <button class="btn primary" id="quickVoiceBtn" type="button" title="Сказать голосом">🎤</button>
       </div>
-      <button class="btn primary" id="quickAiBtn" type="button">✨ Создать / добавить через ИИ</button>
+      <button class="btn primary" id="quickAiBtn" type="button">✨ Выполнить</button>
       <p class="muted small" id="quickAiOut" style="margin-top:8px"></p>
       <div class="pill-list">
         <span class="pill" data-q="вложил 8к на счет ВТБ под 16% на 3 месяца">ВТБ 8к 16% 3 мес</span>
         <span class="pill" data-q="положил 5000 на накопительный счет под 12%">Накоп. 5к 12%</span>
-        <span class="pill" data-q="отложил 3000 на оперативку">Отложил 3к</span>
+        <span class="pill" data-q="убери счет ВТБ">Убрать ВТБ</span>
+        <span class="pill" data-q="сними 2000 со счета ВТБ">Снять 2к с ВТБ</span>
       </div>
     </section>
 
@@ -181,13 +180,12 @@ header{display:flex;justify-content:space-between;align-items:center;gap:10px;ma
     </section>
   </div>
 
-  <!-- ИИ-СОВЕТНИК -->
   <div id="tab-advisor" hidden>
     <section class="card">
       <h3>Спроси ИИ-советника</h3>
       <div class="field">
         <label class="lbl" for="queryInput">Вопрос или команда</label>
-        <textarea id="queryInput" rows="3" placeholder="Например: куда безопасно вложить 10к? Или: вложил 8к на счет ВТБ под 16% на 3 месяца"></textarea>
+        <textarea id="queryInput" rows="3" placeholder="Например: куда безопасно вложить 10к? Или: убери счет ВТБ"></textarea>
       </div>
       <div style="display:flex;gap:8px">
         <button class="btn primary" id="askBtn" type="button" style="flex:1">Получить совет</button>
@@ -196,7 +194,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:10px;ma
       <div class="pill-list" id="quickPrompts">
         <span class="pill" data-q="куда безопасно вложить 10000 ₽ новичку на полгода">Куда вложить 10к</span>
         <span class="pill" data-q="нужна оперативка 16 ГБ, не срочно, бюджет 4000 ₽">Оперативка 4к</span>
-        <span class="pill" data-q="вложил 8к на счет ВТБ под 16% на 3 месяца">Вложил 8к ВТБ</span>
+        <span class="pill" data-q="убери счет ВТБ">Убери ВТБ</span>
       </div>
       <p class="muted small" id="voiceOut" style="margin-top:10px"></p>
     </section>
@@ -206,7 +204,6 @@ header{display:flex;justify-content:space-between;align-items:center;gap:10px;ma
     </section>
   </div>
 
-  <!-- ПРОФИЛЬ И ДОБАВЛЕНИЕ ОТЛОЖЕННОГО -->
   <div id="tab-settings" hidden>
     <section class="card">
       <h3>Месяц: сколько отложить</h3>
@@ -302,7 +299,6 @@ function defaultState(){
 let state = defaultState();
 let syncTimer = null;
 let activeRec = null;
-let voiceTarget = null;
 
 const $ = s => document.querySelector(s);
 const fmt = n => new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0}).format(Math.round(n || 0)) + ' ₽';
@@ -351,7 +347,6 @@ function calcAccount(a){
       isMatured = now >= end;
       if(isMatured) interestNow = interestTotal;
     } else {
-      // бессрочный накопительный счёт: показываем годовую прибавку
       termDays = 365;
       elapsedDays = Math.min(365, Math.max(0, (now - start) / 86400000));
       interestTotal = principal * (rate / 100);
@@ -369,7 +364,7 @@ function calcAccount(a){
   };
 }
 
-/* ================= ПАРСЕР КОМАНДЫ "ВЛОЖИЛ 8К НА СЧЕТ ВТБ ПОД 16%" ================= */
+/* ================= ПАРСЕР КОМАНД ================= */
 const RU_NUMS_FULL = {
   ноль:0, один:1, одна:1, два:2, две:2, три:3, четыре:4, пять:5, шесть:6, семь:7, восемь:8, девять:9,
   десять:10, одиннадцать:11, двенадцать:12, тринадцать:13, четырнадцать:14, пятнадцать:15,
@@ -401,7 +396,7 @@ function extractNumber(slice){
 
 function detectBankName(text){
   const banks = ['втб','сбер','сбербанк','альфа','тинькофф','т-банк','озон','озон банк','райффайзен','райф','совкомбанк','газпромбанк','открытие','росбанк','почта банк','хоум кредит'];
-  const low = text.toLowerCase();
+  const low = String(text || '').toLowerCase();
   for(const b of banks){
     if(low.includes(b)){
       const map = {
@@ -417,103 +412,262 @@ function detectBankName(text){
   return null;
 }
 
+function findAccountByQuery(q){
+  const raw = String(q || '').trim();
+  const lc = raw.toLowerCase();
+  if(!lc) return null;
+  // 1. точное имя
+  let acc = state.accounts.find(a => a.name.toLowerCase() === lc);
+  if(acc) return acc;
+  // 2. банк
+  const bank = detectBankName(raw);
+  if(bank){
+    acc = state.accounts.find(a => a.name.toLowerCase().includes(bank.toLowerCase()) || (a.note||'').toLowerCase().includes(bank.toLowerCase()));
+    if(acc) return acc;
+  }
+  // 3. подстрока имени
+  acc = state.accounts.find(a => a.name.toLowerCase().includes(lc) || lc.includes(a.name.toLowerCase()));
+  if(acc) return acc;
+  // 4. по сумме
+  const amt = extractNumber(lc);
+  if(amt){
+    acc = state.accounts.find(a => Math.abs((Number(a.amount)||0) - amt) < 1);
+    if(acc) return acc;
+  }
+  return null;
+}
+
 function parseAccountCommand(text){
   const raw = String(text || '').trim();
   const low = raw.toLowerCase();
-  // Вопросы уводим в ИИ
-  if(/(\?|как лучше|куда влож|что купить|сколько можно|посоветуй|стоит ли|какой вклад|где выгоднее)/i.test(raw)){
+  if(!raw) return { isCommand: false };
+
+  // Вопросы — в ИИ (но команды удаления/изменения не считаем вопросами)
+  const isDelete = /(удал[ия]|убери|убрать|сотри|стереть|снеси|удалить)/i.test(low);
+  const isWithdraw = /(снял|снять|вывел|вывести|забрал|забрать|списал|списать|сними)/i.test(low);
+  const isEdit = /(измен|поменя|смени|поправ|исправ|переимену|отредактир|редактир|поставь сумму|сделай ставку)/i.test(low);
+  const isCreate = /(вложил|вложила|положил|положила|открыл|открыла|закинул|отложил|отложила|перевёл|перевел|добавил|добавила|на счет|на счёт|на вклад)/i.test(low);
+
+  const isQuestion = /(\?|как лучше|куда влож|что купить|сколько можно|посоветуй|стоит ли|какой вклад|где выгоднее)/i.test(raw);
+  if(isQuestion && !isDelete && !isWithdraw && !isEdit && !isCreate){
     return { isCommand: false };
   }
-  const verb = /(вложил|вложила|положил|положила|открыл|открыла|закинул|отложил|отложила|перевёл|перевел|добавил|добавила|на счет|на счёт|на вклад)/i.test(low);
-  if(!verb) return { isCommand: false };
 
-  // Сумма
-  const amountMatch = low.match(/(?:вложил[а]?|положил[а]?|открыл[а]?|закинул[а]?|отложил[а]?|перев[её]л[а]?|добавил[а]?)\s+(.{1,25})/i)
-    || low.match(/(\d+(?:[.,]\d+)?\s*(?:к|тыс[а-я]*)?)/i);
-  let amount = 0;
-  if(amountMatch) amount = extractNumber(amountMatch[1] || amountMatch[0]);
-  if(!amount) amount = extractNumber(low);
-  if(!amount) return { isCommand: false };
-
-  // Ставка %
-  let rate = 0;
-  const rateMatch = low.match(/(?:под\s+)?(\d+(?:[.,]\d+)?)\s*(?:%|процент[а-я]*|годовых)/i);
-  if(rateMatch) rate = parseFloat(rateMatch[1].replace(',','.')) || 0;
-
-  // Срок
-  let termMonths = null;
-  let endDate = null;
-  const startDate = new Date().toISOString();
-  const mMonths = low.match(/на\s+(\d+)\s*(?:месяц|месяца|месяцев|мес)/i);
-  const mDays = low.match(/на\s+(\d+)\s*(?:день|дня|дней|дн)/i);
-  const mYears = low.match(/на\s+(\d+)\s*(?:год|года|лет)/i);
-  if(mMonths) termMonths = parseInt(mMonths[1], 10);
-  else if(mDays) termMonths = Math.max(1, Math.round(parseInt(mDays[1], 10) / 30));
-  else if(mYears) termMonths = parseInt(mYears[1], 10) * 12;
-  else if(/на\s+полгода/i.test(low)) termMonths = 6;
-  else if(/на\s+квартал/i.test(low)) termMonths = 3;
-  else if(/на\s+год/i.test(low)) termMonths = 12;
-
-  // Название счёта
-  const bank = detectBankName(raw);
-  let name = '';
-  if(bank) name = `Счёт ${bank}`;
-  else {
-    const mName = raw.match(/(?:на\s+сч[её]т|на\s+вклад|на\s+копилку|на)\s+([а-яa-z0-9\-]{2,20})/i);
-    if(mName){
-      const cand = mName[1].trim();
-      if(!/^(жизнь|месяц|год|полгода|квартал)$/i.test(cand)){
-        name = cand.charAt(0).toUpperCase() + cand.slice(1);
+  if(isDelete){
+    // Ищем, что удалить: банк/название/сумму
+    let target = findAccountByQuery(raw.replace(/(удал[ия]|убери|убрать|сотри|стереть|снеси|сч[её]т|вклад|копилк|деньги)/gi, ' ').trim());
+    if(!target){
+      // попробуем по банку или сумме из всей фразы
+      const bank = detectBankName(raw);
+      if(bank){
+        target = state.accounts.find(a => a.name.toLowerCase().includes(bank.toLowerCase()) || (a.note||'').toLowerCase().includes(bank.toLowerCase()));
       }
     }
+    if(!target){
+      const amt = extractNumber(raw);
+      if(amt){
+        target = state.accounts.find(a => Math.abs((Number(a.amount)||0) - amt) < 1);
+      }
+    }
+    if(target){
+      return { isCommand: true, action: 'delete', target };
+    }
+    // если не нашли — возможно, пользователь имел в виду единственный счёт
+    if(state.accounts.length === 1){
+      return { isCommand: true, action: 'delete', target: state.accounts[0] };
+    }
+    return { isCommand: false };
   }
-  if(!name) name = rate > 0 ? 'Накопительный счёт' : 'Отложено';
 
-  // Если подразумевается вклад/счёт с процентами
-  const isDeposit = rate > 0 || /(сч[её]т|вклад)/i.test(low);
-  if(termMonths && rate > 0){
-    const d = new Date(startDate);
-    d.setMonth(d.getMonth() + termMonths);
-    endDate = d.toISOString().slice(0,10);
+  if(isWithdraw){
+    const amt = extractNumber(raw);
+    let target = findAccountByQuery(raw.replace(/(снял|снять|вывел|вывести|забрал|забрать|списал|списать|сними|со\s+сч[её]та|с\s+сч[её]та|с\s+вклада)/gi, ' ').trim());
+    if(!target){
+      const bank = detectBankName(raw);
+      if(bank) target = state.accounts.find(a => a.name.toLowerCase().includes(bank.toLowerCase()));
+    }
+    if(target && amt){
+      return { isCommand: true, action: 'withdraw', target, amount: amt };
+    }
+    return { isCommand: false };
   }
 
-  return {
-    isCommand: true,
-    name,
-    amount,
-    rate,
-    termMonths: isDeposit ? termMonths : null,
-    startDate: isDeposit ? startDate.slice(0,10) : null,
-    endDate: isDeposit ? endDate : null,
-    note: raw.slice(0, 90),
-    isDeposit
-  };
+  if(isEdit){
+    let target = findAccountByQuery(raw.replace(/(измен[иь]|поменяй|поменять|смени|сменить|поправь|исправь|переименуй|отредактир|редактир)/gi, ' ').trim());
+    if(!target){
+      const bank = detectBankName(raw);
+      if(bank) target = state.accounts.find(a => a.name.toLowerCase().includes(bank.toLowerCase()));
+    }
+    if(!target) return { isCommand: false };
+
+    const rateMatch = low.match(/(\d+(?:[.,]\d+)?)\s*(?:%|процент[а-я]*|годовых)/i);
+    const rate = rateMatch ? parseFloat(rateMatch[1].replace(',','.')) : undefined;
+
+    let termMonths;
+    const mMonths = low.match(/на\s+(\d+)\s*(?:месяц|месяца|месяцев|мес)/i);
+    const mYears = low.match(/на\s+(\d+)\s*(?:год|года|лет)/i);
+    if(mMonths) termMonths = parseInt(mMonths[1],10);
+    else if(mYears) termMonths = parseInt(mYears[1],10)*12;
+    else if(/полгода/i.test(low)) termMonths = 6;
+    else if(/квартал/i.test(low)) termMonths = 3;
+
+    const amtMatch = low.match(/(?:сумму|сумма|поставь|сделай|положи)\s+(.{1,20})/i);
+    let amount = amtMatch ? extractNumber(amtMatch[1]) : undefined;
+    if(!amount){
+      const amtOnly = extractNumber(raw);
+      // если сумма отличается от текущей и похожа на новую
+      if(amtOnly && Math.abs(amtOnly - (Number(target.amount)||0)) > 0.5) amount = amtOnly;
+    }
+
+    return {
+      isCommand: true,
+      action: 'update',
+      target,
+      rate,
+      termMonths,
+      amount,
+      note: raw.slice(0, 90)
+    };
+  }
+
+  if(isCreate){
+    const amountMatch = low.match(/(?:вложил[а]?|положил[а]?|открыл[а]?|закинул[а]?|отложил[а]?|перев[её]л[а]?|добавил[а]?)\s+(.{1,25})/i)
+      || low.match(/(\d+(?:[.,]\d+)?\s*(?:к|тыс[а-я]*)?)/i);
+    let amount = 0;
+    if(amountMatch) amount = extractNumber(amountMatch[1] || amountMatch[0]);
+    if(!amount) amount = extractNumber(low);
+    if(!amount) return { isCommand: false };
+
+    let rate = 0;
+    const rateMatch = low.match(/(?:под\s+)?(\d+(?:[.,]\d+)?)\s*(?:%|процент[а-я]*|годовых)/i);
+    if(rateMatch) rate = parseFloat(rateMatch[1].replace(',','.')) || 0;
+
+    let termMonths = null;
+    let endDate = null;
+    const startDate = new Date().toISOString();
+    const mMonths = low.match(/на\s+(\d+)\s*(?:месяц|месяца|месяцев|мес)/i);
+    const mDays = low.match(/на\s+(\d+)\s*(?:день|дня|дней|дн)/i);
+    const mYears = low.match(/на\s+(\d+)\s*(?:год|года|лет)/i);
+    if(mMonths) termMonths = parseInt(mMonths[1], 10);
+    else if(mDays) termMonths = Math.max(1, Math.round(parseInt(mDays[1], 10) / 30));
+    else if(mYears) termMonths = parseInt(mYears[1], 10) * 12;
+    else if(/на\s+полгода/i.test(low)) termMonths = 6;
+    else if(/на\s+квартал/i.test(low)) termMonths = 3;
+    else if(/на\s+год/i.test(low)) termMonths = 12;
+
+    const bank = detectBankName(raw);
+    let name = '';
+    if(bank) name = `Счёт ${bank}`;
+    else {
+      const mName = raw.match(/(?:на\s+сч[её]т|на\s+вклад|на\s+копилку|на)\s+([а-яa-z0-9\-]{2,20})/i);
+      if(mName){
+        const cand = mName[1].trim();
+        if(!/^(жизнь|месяц|год|полгода|квартал)$/i.test(cand)){
+          name = cand.charAt(0).toUpperCase() + cand.slice(1);
+        }
+      }
+    }
+    if(!name) name = rate > 0 ? 'Накопительный счёт' : 'Отложено';
+
+    const isDeposit = rate > 0 || /(сч[её]т|вклад)/i.test(low);
+    if(termMonths && rate > 0){
+      const d = new Date(startDate);
+      d.setMonth(d.getMonth() + termMonths);
+      endDate = d.toISOString().slice(0,10);
+    }
+
+    return {
+      isCommand: true,
+      action: 'create',
+      name,
+      amount,
+      rate,
+      termMonths: isDeposit ? termMonths : null,
+      startDate: isDeposit ? startDate.slice(0,10) : null,
+      endDate: isDeposit ? endDate : null,
+      note: raw.slice(0, 90)
+    };
+  }
+
+  return { isCommand: false };
 }
 
-function applyParsedCommand(cmd){
-  if(!cmd || !cmd.isCommand) return false;
-  let acc = state.accounts.find(a => a.name.toLowerCase() === cmd.name.toLowerCase());
-  if(acc){
-    acc.amount = (Number(acc.amount) || 0) + cmd.amount;
-    if(cmd.rate) acc.rate = cmd.rate;
-    if(cmd.termMonths){ acc.termMonths = cmd.termMonths; acc.startDate = cmd.startDate; acc.endDate = cmd.endDate; }
-    acc.note = cmd.note;
+function recalcDates(a){
+  if(a.rate > 0 && a.termMonths){
+    if(!a.startDate) a.startDate = new Date().toISOString().slice(0,10);
+    const d = new Date(a.startDate);
+    d.setMonth(d.getMonth() + Number(a.termMonths));
+    a.endDate = d.toISOString().slice(0,10);
   } else {
-    acc = {
-      id: uid(),
-      name: cmd.name,
-      amount: cmd.amount,
-      rate: cmd.rate || 0,
-      termMonths: cmd.termMonths || null,
-      startDate: cmd.startDate || new Date().toISOString().slice(0,10),
-      endDate: cmd.endDate || null,
-      note: cmd.note || ''
-    };
-    state.accounts.push(acc);
+    a.endDate = null;
   }
-  save();
-  renderAll();
-  return true;
+}
+
+function applyAccountAction(cmd){
+  if(!cmd || !cmd.isCommand) return { ok: false, message: 'Не распознано' };
+
+  if(cmd.action === 'delete'){
+    const target = cmd.target;
+    if(!target) return { ok: false, message: 'Счёт для удаления не найден' };
+    state.accounts = state.accounts.filter(a => a.id !== target.id);
+    save();
+    renderAll();
+    return { ok: true, message: `✓ Удалён счёт «${target.name}» (${fmt(target.amount)})` };
+  }
+
+  if(cmd.action === 'withdraw'){
+    const target = cmd.target;
+    if(!target) return { ok: false, message: 'Счёт не найден' };
+    const amt = Number(cmd.amount) || 0;
+    if(!amt) return { ok: false, message: 'Не указана сумма для снятия' };
+    target.amount = Math.max(0, (Number(target.amount) || 0) - amt);
+    save();
+    renderAll();
+    return { ok: true, message: `✓ Снято ${fmt(amt)} со счёта «${target.name}». Осталось: ${fmt(target.amount)}` };
+  }
+
+  if(cmd.action === 'update'){
+    const target = cmd.target;
+    if(!target) return { ok: false, message: 'Счёт для изменения не найден' };
+    if(cmd.amount !== undefined && cmd.amount !== null) target.amount = Number(cmd.amount) || 0;
+    if(cmd.rate !== undefined && cmd.rate !== null) target.rate = Number(cmd.rate) || 0;
+    if(cmd.termMonths !== undefined && cmd.termMonths !== null) target.termMonths = Number(cmd.termMonths) || null;
+    if(cmd.name) target.name = cmd.name;
+    if(cmd.note) target.note = cmd.note;
+    recalcDates(target);
+    save();
+    renderAll();
+    return { ok: true, message: `✓ Счёт «${target.name}» обновлён: ${fmt(target.amount)}${target.rate ? `, ${target.rate}%` : ''}${target.termMonths ? `, ${target.termMonths} мес.` : ''}` };
+  }
+
+  if(cmd.action === 'create' || cmd.action === 'deposit'){
+    let acc = state.accounts.find(a => a.name.toLowerCase() === String(cmd.name || '').toLowerCase());
+    if(acc && cmd.action !== 'update'){
+      acc.amount = (Number(acc.amount) || 0) + (Number(cmd.amount) || 0);
+      if(cmd.rate) acc.rate = Number(cmd.rate);
+      if(cmd.termMonths) { acc.termMonths = Number(cmd.termMonths); acc.startDate = cmd.startDate || acc.startDate || new Date().toISOString().slice(0,10); }
+      if(cmd.note) acc.note = cmd.note;
+      recalcDates(acc);
+    } else {
+      acc = {
+        id: uid(),
+        name: cmd.name || 'Счёт',
+        amount: Number(cmd.amount) || 0,
+        rate: Number(cmd.rate) || 0,
+        termMonths: cmd.termMonths ? Number(cmd.termMonths) : null,
+        startDate: cmd.startDate || new Date().toISOString().slice(0,10),
+        endDate: cmd.endDate || null,
+        note: cmd.note || ''
+      };
+      recalcDates(acc);
+      state.accounts.push(acc);
+    }
+    save();
+    renderAll();
+    return { ok: true, message: `✓ ${acc.name}: ${fmt(acc.amount)}${acc.rate ? ` под ${acc.rate}%` : ''}${acc.termMonths ? ` на ${acc.termMonths} мес.` : ''}` };
+  }
+
+  return { ok: false, message: 'Неизвестное действие' };
 }
 
 /* ================= СИНХРОНИЗАЦИЯ ================= */
@@ -539,7 +693,7 @@ function closeSheet(){
 }
 $('#sheetBackdrop').onclick = closeSheet;
 
-/* ================= МЕСЯЦ (В ПРОФИЛЕ) ================= */
+/* ================= МЕСЯЦ ================= */
 function getMonthData(){
   const ym = currentYM();
   if(!state.months) state.months = {};
@@ -604,33 +758,33 @@ function renderAccounts(){
         <div class="acc-name">${esc(a.name)}</div>
         <div class="acc-sum">${fmt(c.currentValue)}</div>
       </div>
-      ${a.rate > 0 ? `<div class="muted small" style="margin-top:4px">К сроку: <b>${fmt(c.projectedValue)}</b> (прибавка +${fmt(c.interestTotal)})</div>` : ''}
+      ${a.rate > 0 ? `<div class="muted small" style="margin-top:4px">Вложено: <b>${fmt(c.principal)}</b> · К сроку: <b>${fmt(c.projectedValue)}</b></div>` : ''}
       ${a.note ? `<div class="muted small" style="margin-top:4px">${esc(a.note)}</div>` : ''}
       ${meta.length ? `<div class="acc-meta">${meta.join('')}</div>` : ''}
       ${a.rate > 0 && a.endDate ? `<div class="bar"><i style="width:${c.progressPct}%"></i></div>` : ''}
       <div style="display:flex;gap:8px;margin-top:10px">
         <button class="btn" data-add="${a.id}" type="button" style="margin-top:0">＋ Пополнить</button>
-        <button class="btn ghost" data-edit="${a.id}" type="button" style="margin-top:0">✎</button>
+        <button class="btn" data-edit="${a.id}" type="button" style="margin-top:0">✎ Изменить</button>
       </div>
     </div>`;
-  }).join('') || '<div class="muted">Пока пусто — добавь счёт или скажи ИИ «вложил 8к на счет ВТБ под 16%»</div>';
+  }).join('') || '<div class="muted">Пока пусто — добавь счёт вручную или скажи ИИ «вложил 8к на счет ВТБ под 16%»</div>';
 
   document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => openDeposit(b.dataset.add));
   document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openAccountForm(b.dataset.edit));
 }
 
-/* ================= ФОРМЫ СЧЁТОВ ================= */
+/* ================= ФОРМЫ ================= */
 function openAccountForm(id){
   const existing = id ? state.accounts.find(a => a.id === id) : null;
   openSheet(`
     <h2>${existing ? 'Редактировать счёт' : 'Новый счёт / копилка'}</h2>
     <div class="field"><label class="lbl">Название</label><input id="accName" value="${existing ? esc(existing.name) : ''}" placeholder="Например: Счёт ВТБ"></div>
-    <div class="field"><label class="lbl">Сумма, ₽</label><input id="accAmount" type="text" inputmode="decimal" value="${existing ? existing.amount : ''}" placeholder="8000"></div>
+    <div class="field"><label class="lbl">Сумма (вложено), ₽</label><input id="accAmount" type="text" inputmode="decimal" value="${existing ? existing.amount : ''}" placeholder="8000"></div>
     <div class="field"><label class="lbl">Ставка, % годовых (0 если без процентов)</label><input id="accRate" type="number" inputmode="decimal" step="any" value="${existing ? (existing.rate || '') : ''}" placeholder="16"></div>
     <div class="field"><label class="lbl">Срок, месяцев (пусто — бессрочно)</label><input id="accTerm" type="number" inputmode="numeric" value="${existing && existing.termMonths ? existing.termMonths : ''}" placeholder="3"></div>
     <div class="field"><label class="lbl">Заметка</label><input id="accNote" value="${existing ? esc(existing.note || '') : ''}" placeholder="Вклад под 16%"></div>
     <button class="btn primary" id="saveAcc" type="button">Сохранить</button>
-    ${existing ? `<button class="btn danger" id="delAcc" type="button">Удалить</button>` : ''}
+    ${existing ? `<button class="btn danger" id="delAcc" type="button">Удалить счёт</button>` : ''}
   `);
   $('#saveAcc').onclick = () => {
     const name = $('#accName').value.trim();
@@ -641,31 +795,23 @@ function openAccountForm(id){
     const note = $('#accNote').value.trim();
 
     if(existing){
-      existing.name = name; existing.amount = amount; existing.rate = rate;
-      existing.termMonths = termMonths; existing.note = note;
-      if(rate > 0 && termMonths){
-        if(!existing.startDate) existing.startDate = new Date().toISOString().slice(0,10);
-        const d = new Date(existing.startDate);
-        d.setMonth(d.getMonth() + termMonths);
-        existing.endDate = d.toISOString().slice(0,10);
-      } else {
-        existing.endDate = null;
-      }
+      existing.name = name;
+      existing.amount = amount;
+      existing.rate = rate;
+      existing.termMonths = termMonths;
+      existing.note = note;
+      recalcDates(existing);
     } else {
       const startDate = new Date().toISOString().slice(0,10);
-      let endDate = null;
-      if(rate > 0 && termMonths){
-        const d = new Date(startDate);
-        d.setMonth(d.getMonth() + termMonths);
-        endDate = d.toISOString().slice(0,10);
-      }
-      state.accounts.push({ id: uid(), name, amount, rate, termMonths, startDate, endDate, note });
+      const acc = { id: uid(), name, amount, rate, termMonths, startDate, endDate: null, note };
+      recalcDates(acc);
+      state.accounts.push(acc);
     }
     save(); closeSheet(); renderAll();
   };
   if(existing){
     $('#delAcc').onclick = () => {
-      if(confirm('Удалить счёт?')){
+      if(confirm(`Удалить счёт «${existing.name}»?`)){
         state.accounts = state.accounts.filter(a => a.id !== existing.id);
         save(); closeSheet(); renderAll();
       }
@@ -690,47 +836,7 @@ function openDeposit(id){
   };
 }
 
-/* ================= ИИ / БЫСТРЫЙ ВВОД ================= */
-async function processQuickCommand(text, outEl){
-  const raw = String(text || '').trim();
-  if(!raw) return;
-  const parsed = parseAccountCommand(raw);
-  if(parsed.isCommand){
-    applyParsedCommand(parsed);
-    if(outEl) outEl.textContent = `✓ Создан/обновлён «${parsed.name}»: ${fmt(parsed.amount)}${parsed.rate ? ` под ${parsed.rate}%` : ''}${parsed.termMonths ? ` на ${parsed.termMonths} мес.` : ''}`;
-    return;
-  }
-  // Иначе отправляем в ИИ
-  if(outEl) outEl.textContent = 'Отправляю ИИ…';
-  const advice = await callAdvice(raw, 'auto');
-  if(advice && advice.accountAction){
-    const act = advice.accountAction;
-    const cmd = {
-      isCommand: true,
-      name: act.name || 'Счёт',
-      amount: Number(act.amount) || 0,
-      rate: Number(act.rate) || 0,
-      termMonths: act.termMonths ? Number(act.termMonths) : null,
-      startDate: new Date().toISOString().slice(0,10),
-      endDate: null,
-      note: act.note || raw
-    };
-    if(cmd.rate > 0 && cmd.termMonths){
-      const d = new Date(cmd.startDate);
-      d.setMonth(d.getMonth() + cmd.termMonths);
-      cmd.endDate = d.toISOString().slice(0,10);
-    }
-    applyParsedCommand(cmd);
-    if(outEl) outEl.textContent = `✓ ИИ создал «${cmd.name}»: ${fmt(cmd.amount)}${cmd.rate ? ` под ${cmd.rate}%` : ''}`;
-    return;
-  }
-  // Показать совет на вкладке ИИ
-  document.querySelector('.tab[data-tab="advisor"]').click();
-  $('#queryInput').value = raw;
-  renderAdvice(advice || {});
-  if(outEl) outEl.textContent = 'Ответ открыт на вкладке «ИИ-советник»';
-}
-
+/* ================= ИИ / КОМАНДЫ ================= */
 async function callAdvice(query, mode){
   const r = await fetch('/api/advice', {
     method: 'POST',
@@ -753,6 +859,57 @@ async function callAdvice(query, mode){
     save();
   }
   return data.advice;
+}
+
+function applyAiAccountAction(act){
+  if(!act) return null;
+  const action = String(act.action || 'create').toLowerCase();
+  const targetQuery = act.targetName || act.name || act.note || '';
+  let target = null;
+  if(action !== 'create'){
+    target = findAccountByQuery(targetQuery) || findAccountByQuery(act.name || '') || findAccountByQuery(act.targetName || '');
+    if(!target && act.amount){
+      target = state.accounts.find(a => Math.abs((Number(a.amount)||0) - Number(act.amount)) < 1);
+    }
+  }
+  const cmd = {
+    isCommand: true,
+    action,
+    target,
+    name: act.name || (target ? target.name : 'Счёт'),
+    amount: act.amount !== undefined ? Number(act.amount) : undefined,
+    rate: act.rate !== undefined ? Number(act.rate) : undefined,
+    termMonths: act.termMonths !== undefined ? (act.termMonths ? Number(act.termMonths) : null) : undefined,
+    startDate: new Date().toISOString().slice(0,10),
+    endDate: null,
+    note: act.note || ''
+  };
+  return applyAccountAction(cmd);
+}
+
+async function processQuickCommand(text, outEl){
+  const raw = String(text || '').trim();
+  if(!raw) return;
+  const parsed = parseAccountCommand(raw);
+  if(parsed.isCommand){
+    const res = applyAccountAction(parsed);
+    if(outEl) outEl.textContent = res.message;
+    return;
+  }
+  if(outEl) outEl.textContent = 'Отправляю ИИ…';
+  const advice = await callAdvice(raw, 'auto');
+  let aiRes = null;
+  if(advice && advice.accountAction){
+    aiRes = applyAiAccountAction(advice.accountAction);
+  }
+  if(aiRes && aiRes.ok){
+    if(outEl) outEl.textContent = aiRes.message;
+    return;
+  }
+  document.querySelector('.tab[data-tab="advisor"]').click();
+  $('#queryInput').value = raw;
+  renderAdvice(advice || {});
+  if(outEl) outEl.textContent = 'Ответ открыт на вкладке «ИИ-советник»';
 }
 
 function renderAdvice(advice){
@@ -821,39 +978,26 @@ async function askAdvisor(queryOverride){
   if(!q) return;
   $('#queryInput').value = q;
 
-  // Сначала пробуем локальный парсер счёта/вклада
+  // 1. Локальный парсер
   const parsed = parseAccountCommand(q);
   if(parsed.isCommand){
-    applyParsedCommand(parsed);
+    const res = applyAccountAction(parsed);
     $('#adviceCard').hidden = false;
-    $('#adviceBody').innerHTML = `<div class="scenario"><h4>✓ Счёт создан / обновлён</h4>
-      <p><b>${esc(parsed.name)}</b> — ${fmt(parsed.amount)}${parsed.rate ? `, ставка ${parsed.rate}% годовых` : ''}${parsed.termMonths ? `, срок ${parsed.termMonths} мес.` : ''}.</p>
-      <p class="muted small">Открыл вкладку «Накопления» — там уже видно, сколько прибавится.</p></div>`;
+    $('#adviceBody').innerHTML = `<div class="scenario"><h4>${res.ok ? '✓ Выполнено' : '⚠️ Ошибка'}</h4><p>${esc(res.message)}</p></div>`;
     return;
   }
 
+  // 2. ИИ
   $('#adviceCard').hidden = false;
   $('#adviceBody').innerHTML = '<div class="msg ai">Думаю…</div>';
   try{
     const advice = await callAdvice(q, 'auto');
     if(advice && advice.accountAction){
-      const act = advice.accountAction;
-      const cmd = {
-        isCommand: true,
-        name: act.name || 'Счёт',
-        amount: Number(act.amount) || 0,
-        rate: Number(act.rate) || 0,
-        termMonths: act.termMonths ? Number(act.termMonths) : null,
-        startDate: new Date().toISOString().slice(0,10),
-        endDate: null,
-        note: act.note || q
-      };
-      if(cmd.rate > 0 && cmd.termMonths){
-        const d = new Date(cmd.startDate);
-        d.setMonth(d.getMonth() + cmd.termMonths);
-        cmd.endDate = d.toISOString().slice(0,10);
+      const res = applyAiAccountAction(advice.accountAction);
+      if(res && res.ok){
+        $('#adviceBody').innerHTML = `<div class="scenario"><h4>✓ Выполнено ИИ</h4><p>${esc(res.message)}</p></div>`;
+        return;
       }
-      applyParsedCommand(cmd);
     }
     renderAdvice(advice || {});
   }catch(e){
@@ -875,7 +1019,7 @@ function startVoice(target){
 
   const r = new SR();
   r.lang = 'ru-RU'; r.interimResults = true; r.continuous = false;
-  activeRec = r; voiceTarget = target;
+  activeRec = r;
   let finalText = '', interimText = '';
   if(btn) btn.textContent = '⏹';
   if(out) out.textContent = 'Слушаю…';
@@ -914,7 +1058,7 @@ function startVoice(target){
   r.start();
 }
 
-/* ================= ПРОФИЛЬ / НАСТРОЙКИ ================= */
+/* ================= ПРОФИЛЬ ================= */
 function renderSettings(){
   const p = state.profile || {};
   const m = getMonthData();
@@ -954,8 +1098,7 @@ function migrate(old){
   if(old && typeof old === 'object'){
     Object.assign(s, old);
     s.profile = Object.assign(s.profile, old.profile || {});
-    // перенос старых envelopes в accounts
-    if(Array.isArray(old.envelopes) && old.envelopes.length && !Array.isArray(old.accounts)){
+    if(Array.isArray(old.envelopes) && old.envelopes.length && (!Array.isArray(old.accounts) || !old.accounts.length)){
       s.accounts = old.envelopes.map(e => ({
         id: e.id || uid(),
         name: e.name || 'Копилка',
@@ -1061,7 +1204,6 @@ document.querySelectorAll('#quickPrompts .pill').forEach(pill => {
 $('#btnAddAcc').onclick = () => openAccountForm(null);
 $('#fabAdd').onclick = () => openAccountForm(null);
 
-/* Профиль: месяц */
 $('#mIncome').addEventListener('input', e => { const m = getMonthData(); m.income = parseNum(e.target.value); save(); updateMonthDisplay(); });
 $('#mLiving').addEventListener('input', e => { const m = getMonthData(); m.livingBudget = parseNum(e.target.value); save(); updateMonthDisplay(); });
 $('#btnSaveSurplus').onclick = () => {
