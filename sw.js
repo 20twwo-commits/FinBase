@@ -1,4 +1,4 @@
-const CACHE = 'finpulse-v4';
+const CACHE = 'finpulse-v5';
 
 self.addEventListener('install', () => self.skipWaiting());
 
